@@ -1,16 +1,16 @@
 {
-  "name": "LiveContainer (nightly)",
+  "name": "LiveContainerPlus + SideStorePlus",
   "identifier": "com.livecontainer.source.nightly",
   "website": "https://github.com/sharklatan/LiveContainerPlus",
-  "subtitle": "LiveContainer (nightly) official AltStore Source.",
-  "description": "This is the official AltStore Source for LiveContainer (nightly).\n\n Run iOS apps without actually installing them!",
+  "subtitle": "LiveContainerPlus update source.",
+  "description": "Updates for the LiveContainerPlus and SideStorePlus combined build.",
   "tintColor": "#0784FC",
   "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
   "headerURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/header.png",
   "apps": [
     {
       "beta": false,
-      "name": "LiveContainer (nightly)",
+      "name": "LiveContainerPlus + SideStorePlus",
       "bundleIdentifier": "com.kdt.livecontainer",
       "developerName": "LiveContainer Team",
       "subtitle": "Run iOS apps without actually installing them!",

@@ -222,15 +222,15 @@ This is a nightly release [created automatically with GitHub Actions workflow]({
         print(f"Error writing to JSON file: {e}")
         raise
 
-SS_LC_TITLE = "LiveContainer + SideStore Plus"
+SS_LC_TITLE = "LiveContainerPlus + SideStorePlus"
 
 
 def apply_ss_lc_branding(data, repo_url, release):
     data.update({
         "name": SS_LC_TITLE,
         "website": f"https://github.com/{repo_url}",
-        "subtitle": "Sharklatan Plus update source.",
-        "description": "Updates for the Sharklatan LiveContainer and SideStore Plus combined build."
+        "subtitle": "LiveContainerPlus update source.",
+        "description": "Updates for the LiveContainerPlus and SideStorePlus combined build."
     })
     app = data["apps"][0]
     app["name"] = SS_LC_TITLE
