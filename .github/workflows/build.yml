@@ -1,10 +1,20 @@
 name: Xcode - Build
 
-on: 
+on:
   push:
   pull_request:
+  workflow_call:
+    inputs:
+      release__nightly:
+        type: boolean
+        required: false
+        default: true
+      ref:
+        type: string
+        required: false
+        default: ''
   workflow_dispatch:
-    inputs: 
+    inputs:
       release__nightly:
         description: Create a nightly release
         type: boolean
@@ -29,6 +39,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.ref || github.sha }}
           submodules: recursive
       - name: Set Scheme
         id: scheme
@@ -86,7 +97,7 @@ jobs:
     name: Nightly Release
     permissions:
       contents: write
-    if: inputs.release__nightly || github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: inputs.release__nightly || github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_call'
     runs-on: ubuntu-latest
     needs: [build]
     concurrency:
