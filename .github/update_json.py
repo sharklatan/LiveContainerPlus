@@ -234,6 +234,7 @@ def apply_ss_lc_branding(data, repo_url, release):
     })
     app = data["apps"][0]
     app["name"] = SS_LC_TITLE
+    app["bundleIdentifier"] = "com.kdt.livecontainer"
     tag = release["tag_name"]
     data["news"] = [{
         "appID": "com.kdt.livecontainer",
