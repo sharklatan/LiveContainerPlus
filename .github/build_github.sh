@@ -41,8 +41,9 @@ mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
 
 # download SideStore
 cd tmp
-wget https://github.com/sharklatan/SideStorePlus/releases/download/nightly/SideStore.ipa
-unzip SideStore.ipa
+SIDESTORE_URL="https://github.com/sharklatan/SideStorePlus/releases/download/nightly/SideStore.ipa?cachebust=${GITHUB_RUN_ID:-$(date +%s)}"
+curl -fL --retry 3 "$SIDESTORE_URL" -o SideStore.ipa
+unzip -q SideStore.ipa
 cd ..
 
 # SideStore
