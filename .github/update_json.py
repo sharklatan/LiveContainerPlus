@@ -349,7 +349,10 @@ Nightly build from [{commit_sha}](https://github.com/{repo_url}/commit/{commit_s
         })
         channels = app['releaseChannels']
         for channel in channels:
-            channel['releases'] = [version_entry] if channel['track'] == 'nightly' else []
+            if channel['track'] == 'nightly':
+                channel['releases'] = [version_entry]
+            elif not channel.get('releases'):
+                channel['releases'] = app.get('versions', [])
     try:
         with open(json_file, "w") as file:
             json.dump(data, file, indent=2)
