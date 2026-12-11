@@ -46,10 +46,20 @@ extension LCUtils {
                 if(!baseName.hasSuffix(".framework")) {
                     continue
                 }
-                guard let frameworkBundle = Bundle(url: fileURL), let executableURL = frameworkBundle.executableURL else {
+                // Sign every Mach-O inside the framework (executable + nested
+                // dylibs), not only CFBundleExecutable.
+                var error: NSError?
+                let nested = SecuritySigner.nestedMachOFiles(inBundle: fileURL, error: &error) as? [URL] ?? []
+                if nested.isEmpty {
+                    if let executableURL = Bundle(url: fileURL)?.executableURL {
+                        filesToSign.append(executableURL)
+                    }
                     continue
                 }
-                fileURL = executableURL
+                for nestedURL in nested where !filesToSign.contains(nestedURL) {
+                    filesToSign.append(nestedURL)
+                }
+                continue
             } else if (fileType == FileAttributeType.typeRegular && !baseName.hasSuffix(".dylib")) {
                 continue
             }

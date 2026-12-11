@@ -217,7 +217,7 @@ hace (`unarchive.m:84-87`).
   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
 - [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
   **Aceptación:** mostrar dependencias y descargar un `.deb` desde Havoc.
-- [ ] T6. Firma recursiva de dylibs anidadas en frameworks.
+- [x] T6. Firma recursiva de dylibs anidadas en frameworks.
   **Aceptación:** `checkCodeSignature` true en todos los binarios.
 - [ ] T7. Perfiles por app + rollback + errores específicos.
   **Aceptación:** desactivar/activar/revertir sin afectar otros tweaks.

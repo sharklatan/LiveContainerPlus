@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface SecuritySigner : NSObject
 + (NSProgress *)signWithAppURL:(NSURL *)appURL key:(nullable NSData *)key pass:(nullable NSString *)pass completionHandler:(void (^)(BOOL success, NSError * _Nullable error))completionHandler;
 + (NSProgress *)signWithFileURLs:(NSArray<NSURL *> *)fileURLs key:(nullable NSData *)key pass:(nullable NSString *)pass completionHandler:(void (^)(BOOL success, NSError * _Nullable error))completionHandler;
+/// All Mach-O executables inside a bundle, deepest first.
++ (nullable NSArray<NSURL *> *)nestedMachOFilesInBundle:(NSURL *)bundleURL error:(NSError **)error;
 + (BOOL)adhocSignMachOAtPath:(NSURL *)fileURL bundleId:(nullable NSString *)bundleId entitlementData:(NSData *)entitlementData;
 @end
 

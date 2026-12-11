@@ -207,6 +207,10 @@ static void signFiles(NSArray<NSURL *> *files, NSData *data, NSString *password,
     return progress;
 }
 
++ (NSArray<NSURL *> *)nestedMachOFilesInBundle:(NSURL *)bundleURL error:(NSError **)error {
+    return nestedMachOFiles(bundleURL, error);
+}
+
 + (NSProgress *)signWithFileURLs:(NSArray<NSURL *> *)fileURLs key:(NSData *)key pass:(NSString *)pass completionHandler:(void (^)(BOOL, NSError *))completionHandler {
     NSProgress *progress = [NSProgress progressWithTotalUnitCount:fileURLs.count];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
