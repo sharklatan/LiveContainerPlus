@@ -10,6 +10,10 @@ typedef void (^LCParseMachOCallback)(const char *path, struct mach_header_64 *he
 void LCPatchAppBundleFixupARM64eSlice(NSURL *bundleURL);
 NSString *LCParseMachO(const char *path, bool readOnly, NS_NOESCAPE LCParseMachOCallback callback);
 void LCPatchAddRPath(const char *path, struct mach_header_64 *header);
+// Replace a dylib load command path (e.g. rootful CydiaSubstrate) with a
+// shared install name. Returns 0 on success, 1 if no matching load command,
+// 2 if the replacement could not be inserted.
+int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char *newPath);
 int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject);
 void LCChangeMachOUUID(struct mach_header_64 *header);
 const uint8_t* LCGetMachOUUID(struct mach_header_64 *header);

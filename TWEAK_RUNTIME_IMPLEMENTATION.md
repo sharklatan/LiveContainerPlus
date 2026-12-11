@@ -203,11 +203,11 @@ hace (`unarchive.m:84-87`).
 
 ## 5. Tareas ordenadas (checklist para el agente)
 
-- [ ] T1. Añadir `LCReplaceDylibPath` en `LCMachOUtils.m/.h` + bridging header.
+- [x] T1. Añadir `LCReplaceDylibPath` en `LCMachOUtils.m/.h` + bridging header.
   **Aceptación:** `InApp.dylib` pierde el `LC_LOAD_DYLIB` `/Library/...` y
   gana `@rpath/CydiaSubstrate.framework/CydiaSubstrate` (verificar con el
   parser Python de load commands usado en el análisis).
-- [ ] T2. Llamar a `LCReplaceDylibPath` desde `startInstallTweak` para `.dylib`
+- [x] T2. Llamar a `LCReplaceDylibPath` desde `startInstallTweak` para `.dylib`
   y ejecutables de `.framework`. **Aceptación:** un tweak simple importado
   ya no da el error `Library not loaded`.
 - [ ] T3. Endurecer `extract()`: path traversal / symlinks / códigos de error.

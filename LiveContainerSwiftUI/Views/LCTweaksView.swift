@@ -379,6 +379,15 @@ struct LCTweakFolderView : View {
                     LCPatchAddRPath(path, header);
                 }
 
+                // Rewrite rootful CydiaSubstrate load commands to the shared
+                // install name already loaded by TweakLoader (ElleKit).
+                LCReplaceDylibPath(toPath.path,
+                                   "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+                LCReplaceDylibPath(toPath.path,
+                                   "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+
                 let isFramework = toPath.lastPathComponent.hasSuffix(".framework")
                 let isTweak = toPath.lastPathComponent.hasSuffix(".dylib")
                 self.tweakItems.append(LCTweakItem(fileUrl: toPath, isFolder: false, isFramework: isFramework, isTweak: isTweak, isEnabled: true))

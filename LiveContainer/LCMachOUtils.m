@@ -109,6 +109,88 @@ void LCPatchAddRPath(const char *path, struct mach_header_64 *header) {
     insertRPathCommand("@loader_path", header);
 }
 
+int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char *newPath) {
+    __block int result = 1;
+    LCParseMachO(path, false, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
+        if (header->cputype != CPU_TYPE_ARM64) {
+            return;
+        }
+        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+        struct load_command *command = (struct load_command *)imageHeaderPtr;
+        BOOL replaced = NO;
+
+        // First pass: replace in place when the new path fits the existing command.
+        for (int i = 0; i < header->ncmds; i++) {
+            if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
+                struct dylib_command *dylib = (struct dylib_command *)command;
+                char *name = (void *)dylib + dylib->dylib.name.offset;
+                if (strstr(name, oldPathFragment) != NULL) {
+                    uint32_t nameCapacity = command->cmdsize - sizeof(struct dylib_command);
+                    if (strlen(newPath) + 1 <= nameCapacity) {
+                        bzero(name, nameCapacity);
+                        strcpy(name, newPath);
+                        replaced = YES;
+                        result = 0;
+                    }
+                }
+            }
+            command = (struct load_command *)((void *)command + command->cmdsize);
+        }
+
+        if (replaced) {
+            return;
+        }
+
+        // Second pass: neutralize the old command and insert a new one.
+        command = (struct load_command *)imageHeaderPtr;
+        BOOL neutralized = NO;
+        for (int i = 0; i < header->ncmds; i++) {
+            if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
+                struct dylib_command *dylib = (struct dylib_command *)command;
+                char *name = (void *)dylib + dylib->dylib.name.offset;
+                if (strstr(name, oldPathFragment) != NULL) {
+                    command->cmd = 0x114515; // neutralized, same trick as duplicate dylibs
+                    neutralized = YES;
+                }
+            }
+            command = (struct load_command *)((void *)command + command->cmdsize);
+        }
+        if (!neutralized) {
+            return;
+        }
+
+        // Free space until __text, same calculation as LCPatchExecSlice.
+        long freeLoadCommandCountLeft = 0;
+        struct load_command *cmd2 = (struct load_command *)imageHeaderPtr;
+        uint32_t textSectionOffset = 0;
+        for (int i = 0; i < header->ncmds; i++) {
+            if (cmd2->cmd == LC_SEGMENT_64) {
+                struct segment_command_64 *seg = (struct segment_command_64 *)cmd2;
+                if (strcmp(seg->segname, "__TEXT") == 0) {
+                    for (uint32_t j = 0; j < seg->nsects; j++) {
+                        struct section_64 *sect = (struct section_64 *)((void *)seg + sizeof(struct segment_command_64) + sizeof(struct section_64) * j);
+                        if (strcmp(sect->sectname, "__text") == 0) {
+                            textSectionOffset = sect->offset;
+                        }
+                    }
+                }
+            }
+            cmd2 = (struct load_command *)((void *)cmd2 + cmd2->cmdsize);
+        }
+        freeLoadCommandCountLeft = (void*)header + textSectionOffset - (void*)cmd2;
+        size_t needed = sizeof(struct dylib_command) + rnd32((uint32_t)strlen(newPath) + 1, 8);
+        if (freeLoadCommandCountLeft >= (long)needed) {
+            insertDylibCommand(LC_LOAD_DYLIB, newPath, header);
+            result = 0;
+        } else {
+            result = 2;
+        }
+    });
+    return result;
+}
+
 int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject) {
     uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
     int ans = 0;
