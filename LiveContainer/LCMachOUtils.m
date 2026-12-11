@@ -105,6 +105,12 @@ static void insertRPathCommand(const char *path, struct mach_header_64 *header) 
 }
 
 void LCPatchAddRPath(const char *path, struct mach_header_64 *header) {
+    // FAT tweaks carry a 32-bit slice; its header is 4 bytes shorter, so
+    // writing at mach_header_64 offsets corrupts the first section header
+    // (errSecCSBadObjectFormat -67049 when signing/loading). Only arm64 matters.
+    if (header->cputype != CPU_TYPE_ARM64) {
+        return;
+    }
     insertRPathCommand("@executable_path/../../Tweaks", header);
     insertRPathCommand("@loader_path", header);
 }
