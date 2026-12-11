@@ -211,7 +211,7 @@ struct LCTweakFolderView : View {
                 renameFileInput.close(result: "")
             }
         )
-        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, /*.deb*/], multiple: true, callback: { fileUrls in
+        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, .deb], multiple: true, callback: { fileUrls in
             Task { await startInstallTweak(fileUrls) }
         }, onDismiss: {
             choosingTweak = false
@@ -363,30 +363,51 @@ struct LCTweakFolderView : View {
         }
     }
     
+    private func patchTweakBinary(_ url: URL) {
+        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
+            LCPatchAddRPath(path, header);
+        }
+        // Rewrite rootful CydiaSubstrate load commands to the shared
+        // install name already loaded by TweakLoader (ElleKit).
+        LCReplaceDylibPath(url.path,
+                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+        LCReplaceDylibPath(url.path,
+                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+    }
+
     func startInstallTweak(_ urls: [URL]) async {
         do {
             let fm = FileManager()
             // we will sign later before app launch
             
             for fileUrl in urls {
-                // handle deb file
                 if(!fileUrl.isFileURL) {
                     throw "lc.tweakView.notFileError %@".localizeWithFormat(fileUrl.lastPathComponent)
                 }
-                let toPath = self.baseUrl.appendingPathComponent(fileUrl.lastPathComponent)
-                try fm.moveItem(at: fileUrl, to: toPath)
-                LCParseMachO((toPath.path as NSString).utf8String, false) { path, header, _, _ in
-                    LCPatchAddRPath(path, header);
+
+                if fileUrl.pathExtension.lowercased() == "deb" {
+                    // Extract .deb, patch every tweak binary, then install into Tweaks/.
+                    let inspected = try TweakDebImporter.inspect(fileUrl)
+                    defer { TweakDebImporter.cleanup(inspected.temp) }
+                    errorInfo = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")" +
+                        (inspected.result.control.depends.isEmpty ? "" : "\nDepends: " + inspected.result.control.depends.joined(separator: ", "))
+                    for binary in inspected.result.binaries {
+                        let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
+                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                        try fm.moveItem(at: binary, to: dest)
+                        patchTweakBinary(dest)
+                        let isFramework = dest.lastPathComponent.hasSuffix(".framework")
+                        let isTweak = dest.lastPathComponent.hasSuffix(".dylib")
+                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: false, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
+                    }
+                    continue
                 }
 
-                // Rewrite rootful CydiaSubstrate load commands to the shared
-                // install name already loaded by TweakLoader (ElleKit).
-                LCReplaceDylibPath(toPath.path,
-                                   "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
-                LCReplaceDylibPath(toPath.path,
-                                   "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+                let toPath = self.baseUrl.appendingPathComponent(fileUrl.lastPathComponent)
+                try fm.moveItem(at: fileUrl, to: toPath)
+                patchTweakBinary(toPath)
 
                 let isFramework = toPath.lastPathComponent.hasSuffix(".framework")
                 let isTweak = toPath.lastPathComponent.hasSuffix(".dylib")

@@ -210,9 +210,9 @@ hace (`unarchive.m:84-87`).
 - [x] T2. Llamar a `LCReplaceDylibPath` desde `startInstallTweak` para `.dylib`
   y ejecutables de `.framework`. **Aceptación:** un tweak simple importado
   ya no da el error `Library not loaded`.
-- [ ] T3. Endurecer `extract()`: path traversal / symlinks / códigos de error.
+- [x] T3. Endurecer `extract()`: path traversal / symlinks / códigos de error.
   **Aceptación:** un `.deb` con `../` no escapa del directorio temporal.
-- [ ] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
+- [x] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
   recolectar dylibs, aplicar T1/T2, mover a `Tweaks/`, firmar.
   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
 - [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
