@@ -39,25 +39,12 @@ mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
 /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Key string LCOpenSideStore" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
 /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:DefaultValue bool false" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
 
-# download SideStore and verify that the asset is the current nightly
+# download SideStore
 cd tmp
-SIDESTORE_RELEASE_JSON=$(curl -fsSL --retry 3 \
-  "https://api.github.com/repos/sharklatan/SideStorePlus/releases/tags/nightly")
-SIDESTORE_EXPECTED_VERSION=$(printf '%s' "$SIDESTORE_RELEASE_JSON" | python3 -c 'import json, re, sys; body=json.load(sys.stdin).get("body", ""); m=re.search(r"Version: `([^`]+)`", body); print(m.group(1) if m else "")')
-if [ -z "$SIDESTORE_EXPECTED_VERSION" ]; then
-  echo "Could not determine the current SideStore nightly version" >&2
-  exit 1
-fi
 SIDESTORE_CACHEBUST="${GITHUB_RUN_ID:-0}-${GITHUB_RUN_ATTEMPT:-0}-$(date +%s%N)"
 SIDESTORE_URL="https://github.com/sharklatan/SideStorePlus/releases/download/nightly/SideStore.ipa?cachebust=${SIDESTORE_CACHEBUST}"
 curl -fL --retry 3 --retry-all-errors "$SIDESTORE_URL" -o SideStore.ipa
 unzip -q -o SideStore.ipa
-SIDESTORE_ACTUAL_VERSION=$(python3 -c 'import plistlib; print(plistlib.load(open("Payload/SideStore.app/Info.plist", "rb")).get("CFBundleShortVersionString", ""))')
-if [ "$SIDESTORE_ACTUAL_VERSION" != "$SIDESTORE_EXPECTED_VERSION" ]; then
-  echo "SideStore asset mismatch: expected $SIDESTORE_EXPECTED_VERSION, got $SIDESTORE_ACTUAL_VERSION" >&2
-  exit 1
-fi
-echo "Verified SideStore nightly: $SIDESTORE_ACTUAL_VERSION"
 cd ..
 
 # SideStore

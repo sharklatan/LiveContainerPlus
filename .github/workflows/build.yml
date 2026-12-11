@@ -27,7 +27,6 @@ jobs:
     env:
       scheme: LiveContainer
       archive_path: archive
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     outputs:
       scheme: ${{ steps.scheme.outputs.scheme }}
       archive_path: ${{ env.archive_path }}
