@@ -128,7 +128,8 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
         // First pass: replace in place when the new path fits the existing command.
         for (int i = 0; i < header->ncmds; i++) {
             if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
-                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
+                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB ||
+                command->cmd == LC_ID_DYLIB) {
                 struct dylib_command *dylib = (struct dylib_command *)command;
                 char *name = (void *)dylib + dylib->dylib.name.offset;
                 if (strstr(name, oldPathFragment) != NULL) {
@@ -195,6 +196,61 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
         }
     });
     return result;
+}
+
+
+NSArray<NSString *> *LCLoadCommandPaths(NSString *path) {
+    __block NSMutableArray<NSString *> *result = [NSMutableArray array];
+    LCParseMachO(path.fileSystemRepresentation, true, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
+        if (header->cputype != CPU_TYPE_ARM64) return;
+        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+        struct load_command *command = (struct load_command *)imageHeaderPtr;
+        for (int i = 0; i < header->ncmds; i++) {
+            if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
+                struct dylib_command *dylib = (struct dylib_command *)command;
+                char *name = (void *)dylib + dylib->dylib.name.offset;
+                [result addObject:[NSString stringWithUTF8String:name]];
+            }
+            command = (struct load_command *)((void *)command + command->cmdsize);
+        }
+    });
+    return result;
+}
+
+NSString *LCInstallName(NSString *path) {
+    __block NSString *result = nil;
+    LCParseMachO(path.fileSystemRepresentation, true, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
+        if (header->cputype != CPU_TYPE_ARM64) return;
+        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+        struct load_command *command = (struct load_command *)imageHeaderPtr;
+        for (int i = 0; i < header->ncmds; i++) {
+            if (command->cmd == LC_ID_DYLIB) {
+                struct dylib_command *dylib = (struct dylib_command *)command;
+                char *name = (void *)dylib + dylib->dylib.name.offset;
+                result = [NSString stringWithUTF8String:name];
+            }
+            command = (struct load_command *)((void *)command + command->cmdsize);
+        }
+    });
+    return result;
+}
+
+void LCAddMachORPath(const char *path, const char *rpath) {
+    LCParseMachO(path, false, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
+        if (header->cputype != CPU_TYPE_ARM64) return;
+        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+        struct load_command *command = (struct load_command *)imageHeaderPtr;
+        for (int i = 0; i < header->ncmds; i++) {
+            if (command->cmd == LC_RPATH) {
+                struct rpath_command *rp = (struct rpath_command *)command;
+                char *name = (void *)rp + rp->path.offset;
+                if (strcmp(name, rpath) == 0) return;
+            }
+            command = (struct load_command *)((void *)command + command->cmdsize);
+        }
+        insertRPathCommand(rpath, header);
+    });
 }
 
 int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject) {

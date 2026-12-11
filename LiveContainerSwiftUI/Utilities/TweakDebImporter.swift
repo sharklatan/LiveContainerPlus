@@ -13,7 +13,7 @@ enum TweakDebImporter {
 
     struct Result {
         let control: Control
-        let binaries: [URL]
+        let packages: [URL]
     }
 
     static func parseControl(_ text: String) -> Control {
@@ -95,22 +95,18 @@ enum TweakDebImporter {
         }
         let control = parseControl(try String(contentsOf: controlURL, encoding: .utf8))
 
-        // Collect dylibs and framework executables.
-        var binaries: [URL] = []
-        if let enumerator = fm.enumerator(at: dataDir, includingPropertiesForKeys: nil) {
-            for case let fileURL as URL in enumerator {
-                let name = fileURL.lastPathComponent
-                if name.hasSuffix(".dylib") {
-                    binaries.append(fileURL)
-                } else if name.hasSuffix(".framework") {
-                    let exec = name.dropLast(".framework".count)
-                    let exeURL = fileURL.appendingPathComponent(String(exec))
-                    if fm.fileExists(atPath: exeURL.path) { binaries.append(exeURL) }
-                }
+        // Preserve whole .framework/.bundle directories and loose dylibs,
+        // plus the sibling filter plist of each dylib.
+        let items = TweakPackageInventory.scan(root: dataDir)
+        var packages: [URL] = items.map(\.url)
+        for item in items where item.kind == .dylib {
+            let filter = item.url.deletingPathExtension().appendingPathExtension("plist")
+            if fm.fileExists(atPath: filter.path) && !packages.contains(filter) {
+                packages.append(filter)
             }
         }
 
-        return (temp, Result(control: control, binaries: binaries))
+        return (temp, Result(control: control, packages: packages))
     }
 
     /// Clean up a temporary extraction directory.

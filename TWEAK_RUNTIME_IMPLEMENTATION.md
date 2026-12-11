@@ -254,3 +254,6 @@ hace (`unarchive.m:84-87`).
   o firma OTA.
 - `git diff` revisado; ningún archivo de la rama actual se modifica en el
   merge excepto los del pipeline de tweaks.
+
+- [x] T8. Conservación completa de paquetes (.framework/.bundle/recursos) en el importador .deb.
+- [x] T9. Extractor desde el menú contextual de la app: crea/asigna carpeta, pregunta si existe (reemplazar con respaldo / crear nueva), parchea, firma y verifica.

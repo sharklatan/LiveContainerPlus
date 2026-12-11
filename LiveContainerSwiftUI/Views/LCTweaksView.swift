@@ -364,17 +364,11 @@ struct LCTweakFolderView : View {
     }
     
     private func patchTweakBinary(_ url: URL) {
-        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
-            LCPatchAddRPath(path, header);
-        }
-        // Rewrite rootful CydiaSubstrate load commands to the shared
-        // install name already loaded by TweakLoader (ElleKit).
-        LCReplaceDylibPath(url.path,
-                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
-        LCReplaceDylibPath(url.path,
-                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+        TweakMachOPatcher.patch(url)
+    }
+
+    private func patchTweakPackage(_ url: URL) {
+        TweakMachOPatcher.patchPackage(at: url)
     }
 
     func startInstallTweak(_ urls: [URL]) async {
@@ -401,14 +395,21 @@ struct LCTweakFolderView : View {
                         }
                     }
                     errorInfo = info
-                    for binary in inspected.result.binaries {
-                        let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
+                    for package in inspected.result.packages {
+                        let dest = self.baseUrl.appendingPathComponent(package.lastPathComponent)
                         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                        try fm.moveItem(at: binary, to: dest)
-                        patchTweakBinary(dest)
+                        try fm.moveItem(at: package, to: dest)
+                        if !dest.lastPathComponent.hasSuffix(".plist") {
+                            patchTweakPackage(dest)
+                        }
+                        if dest.lastPathComponent.hasSuffix(".plist") {
+                            continue
+                        }
+                        var isDir: ObjCBool = false
+                        _ = fm.fileExists(atPath: dest.path, isDirectory: &isDir)
                         let isFramework = dest.lastPathComponent.hasSuffix(".framework")
                         let isTweak = dest.lastPathComponent.hasSuffix(".dylib")
-                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: false, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
+                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: isDir.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
                     }
                     continue
                 }

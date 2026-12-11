@@ -14,6 +14,9 @@ void LCPatchAddRPath(const char *path, struct mach_header_64 *header);
 // shared install name. Returns 0 on success, 1 if no matching load command,
 // 2 if the replacement could not be inserted.
 int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char *newPath);
+NSArray<NSString *> *LCLoadCommandPaths(NSString *path);
+NSString *LCInstallName(NSString *path);
+void LCAddMachORPath(const char *path, const char *rpath);
 int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject);
 void LCChangeMachOUUID(struct mach_header_64 *header);
 const uint8_t* LCGetMachOUUID(struct mach_header_64 *header);
