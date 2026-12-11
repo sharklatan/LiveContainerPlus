@@ -24,6 +24,8 @@ jobs:
   build:
     name: Build using xcodebuild command
     runs-on: xcode-27
+    permissions:
+      contents: read
     env:
       scheme: LiveContainer
       archive_path: archive
@@ -78,6 +80,8 @@ jobs:
           name: ${{ env.archive_path }}.xcarchive.tar
           path: ${{ env.archive_path }}.xcarchive.tar
       - name: Create IPA
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           sh .github/build_github.sh
 
