@@ -215,11 +215,11 @@ hace (`unarchive.m:84-87`).
 - [x] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
   recolectar dylibs, aplicar T1/T2, mover a `Tweaks/`, firmar.
   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
-- [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
+- [x] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
   **Aceptación:** mostrar dependencias y descargar un `.deb` desde Havoc.
 - [x] T6. Firma recursiva de dylibs anidadas en frameworks.
   **Aceptación:** `checkCodeSignature` true en todos los binarios.
-- [ ] T7. Perfiles por app + rollback + errores específicos.
+- [x] T7. Perfiles por app + rollback + errores específicos.
   **Aceptación:** desactivar/activar/revertir sin afectar otros tweaks.
 
 ---

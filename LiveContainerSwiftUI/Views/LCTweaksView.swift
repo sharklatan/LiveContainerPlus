@@ -391,8 +391,16 @@ struct LCTweakFolderView : View {
                     // Extract .deb, patch every tweak binary, then install into Tweaks/.
                     let inspected = try TweakDebImporter.inspect(fileUrl)
                     defer { TweakDebImporter.cleanup(inspected.temp) }
-                    errorInfo = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")" +
-                        (inspected.result.control.depends.isEmpty ? "" : "\nDepends: " + inspected.result.control.depends.joined(separator: ", "))
+                    var info = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")"
+                    if !inspected.result.control.depends.isEmpty {
+                        let repoURL = URL(string: "https://havoc.app/")!
+                        if let packages = try? await TweakDependencyResolver.loadRepository(repoURL) {
+                            info += "\n" + TweakDependencyResolver.describe(inspected.result.control.depends, in: packages)
+                        } else {
+                            info += "\nDepends: " + inspected.result.control.depends.joined(separator: ", ") + " (repo unavailable)"
+                        }
+                    }
+                    errorInfo = info
                     for binary in inspected.result.binaries {
                         let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
                         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
