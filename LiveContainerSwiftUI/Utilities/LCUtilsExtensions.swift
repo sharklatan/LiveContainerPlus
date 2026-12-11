@@ -48,8 +48,7 @@ extension LCUtils {
                 }
                 // Sign every Mach-O inside the framework (executable + nested
                 // dylibs), not only CFBundleExecutable.
-                var error: NSError?
-                let nested = SecuritySigner.nestedMachOFiles(inBundle: fileURL, error: &error) as? [URL] ?? []
+                let nested = (try? SecuritySigner.nestedMachOFiles(inBundle: fileURL)) as? [URL] ?? []
                 if nested.isEmpty {
                     if let executableURL = Bundle(url: fileURL)?.executableURL {
                         filesToSign.append(executableURL)
