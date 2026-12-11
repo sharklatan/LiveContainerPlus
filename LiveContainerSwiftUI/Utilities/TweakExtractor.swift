@@ -120,7 +120,7 @@ enum TweakExtractor {
                     "Injected": $0.isInjected
                 ] }
             ]
-            let data = try PropertyListSerialization.data(withPropertyList: manifest, format: .xml, options: 0)
+            let data = try PropertyListSerialization.data(fromPropertyList: manifest, format: .xml, options: 0)
             try data.write(to: stage.appendingPathComponent(".lc-tweak-manifest.plist"))
             return TweakExtractorPrepared(stage: stage, itemNames: items.map(\.name), unsigned: unsigned)
         } catch {
