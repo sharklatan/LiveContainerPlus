@@ -58,6 +58,11 @@ enum TweakExtractor {
             }.value
 
             appInfo.tweakFolder = folder
+            // A pre-tweaked source app carries dontInjectTweakLoader=YES (its
+            // header had no room for the loader). Once tweaks live in the
+            // folder they must load through TweakLoader, so clear both flags.
+            appInfo.dontInjectTweakLoader = false
+            appInfo.dontLoadTweakLoader = false
             if !DataManager.shared.model.tweakFolderNames.contains(folder) {
                 DataManager.shared.model.tweakFolderNames.append(folder)
             }
