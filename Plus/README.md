@@ -48,3 +48,6 @@ On upstream sync:
 - Never revoke signing certificates (signer runs with Error behaviour).
 - The upstream source, SideStorePlus and the official feed stay untouched
   by this layer.
+
+See `REFACTORIZATION.md` in this directory for the full
+target architecture and migration sequence.
