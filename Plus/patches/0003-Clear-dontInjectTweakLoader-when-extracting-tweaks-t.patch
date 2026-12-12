@@ -1,0 +1,29 @@
+From f88ae1bae69e72061b14b1d89d0cd1a38860b63c Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 22:54:30 -0600
+Subject: [PATCH 3/5] Clear dontInjectTweakLoader when extracting tweaks to an
+ app folder
+
+---
+ LiveContainerSwiftUI/Utilities/TweakExtractor.swift | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+index 204e478..58ef1fa 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+@@ -58,6 +58,11 @@ enum TweakExtractor {
+             }.value
+ 
+             appInfo.tweakFolder = folder
++            // A pre-tweaked source app carries dontInjectTweakLoader=YES (its
++            // header had no room for the loader). Once tweaks live in the
++            // folder they must load through TweakLoader, so clear both flags.
++            appInfo.dontInjectTweakLoader = false
++            appInfo.dontLoadTweakLoader = false
+             if !DataManager.shared.model.tweakFolderNames.contains(folder) {
+                 DataManager.shared.model.tweakFolderNames.append(folder)
+             }
+-- 
+2.34.1
+

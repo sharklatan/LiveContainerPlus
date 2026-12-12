@@ -1,0 +1,171 @@
+From 078757f9748698ad6d3d450f20ea06edd0681900 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 22:50:24 -0600
+Subject: [PATCH 2/5] Rewrite existing RPATH in place to Tweaks root; never
+ append commands
+
+---
+ LiveContainer/LCMachOUtils.h                  |  1 +
+ LiveContainer/LCMachOUtils.m                  | 71 +++++++------------
+ .../Utilities/TweakMachOPatcher.swift         | 23 +++++-
+ 3 files changed, 46 insertions(+), 49 deletions(-)
+
+diff --git a/LiveContainer/LCMachOUtils.h b/LiveContainer/LCMachOUtils.h
+index 8a80900..7122d19 100644
+--- a/LiveContainer/LCMachOUtils.h
++++ b/LiveContainer/LCMachOUtils.h
+@@ -17,6 +17,7 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
+ NSArray<NSString *> *LCLoadCommandPaths(NSString *path);
+ NSString *LCInstallName(NSString *path);
+ void LCAddMachORPath(const char *path, const char *rpath);
++int LCReplaceFirstRPath(const char *path, const char *newRPath);
+ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject);
+ void LCChangeMachOUUID(struct mach_header_64 *header);
+ const uint8_t* LCGetMachOUUID(struct mach_header_64 *header);
+diff --git a/LiveContainer/LCMachOUtils.m b/LiveContainer/LCMachOUtils.m
+index 58802bf..51f1bc2 100644
+--- a/LiveContainer/LCMachOUtils.m
++++ b/LiveContainer/LCMachOUtils.m
+@@ -123,9 +123,10 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
+         }
+         uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+         struct load_command *command = (struct load_command *)imageHeaderPtr;
+-        BOOL replaced = NO;
+ 
+-        // First pass: replace in place when the new path fits the existing command.
++        // In-place only. Appending a replacement command after
++        // LC_CODE_SIGNATURE is dropped by the signer, so never neutralize
++        // a command unless the replacement already fits in its buffer.
+         for (int i = 0; i < header->ncmds; i++) {
+             if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+                 command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB ||
+@@ -137,68 +138,46 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
+                     if (strlen(newPath) + 1 <= nameCapacity) {
+                         bzero(name, nameCapacity);
+                         strcpy(name, newPath);
+-                        replaced = YES;
+                         result = 0;
++                    } else {
++                        result = 2;
+                     }
+                 }
+             }
+             command = (struct load_command *)((void *)command + command->cmdsize);
+         }
++    });
++    return result;
++}
+ 
+-        if (replaced) {
++int LCReplaceFirstRPath(const char *path, const char *newRPath) {
++    __block int result = 1;
++    LCParseMachO(path, false, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
++        if (header->cputype != CPU_TYPE_ARM64) {
+             return;
+         }
+-
+-        // Second pass: neutralize the old command and insert a new one.
+-        command = (struct load_command *)imageHeaderPtr;
+-        BOOL neutralized = NO;
++        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
++        struct load_command *command = (struct load_command *)imageHeaderPtr;
+         for (int i = 0; i < header->ncmds; i++) {
+-            if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+-                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
+-                struct dylib_command *dylib = (struct dylib_command *)command;
+-                char *name = (void *)dylib + dylib->dylib.name.offset;
+-                if (strstr(name, oldPathFragment) != NULL) {
+-                    command->cmd = 0x114515; // neutralized, same trick as duplicate dylibs
+-                    neutralized = YES;
++            if (command->cmd == LC_RPATH) {
++                struct rpath_command *rp = (struct rpath_command *)command;
++                char *name = (void *)rp + rp->path.offset;
++                uint32_t nameCapacity = command->cmdsize - sizeof(struct rpath_command);
++                if (strlen(newRPath) + 1 <= nameCapacity) {
++                    bzero(name, nameCapacity);
++                    strcpy(name, newRPath);
++                    result = 0;
++                } else {
++                    result = 2;
+                 }
++                return;
+             }
+             command = (struct load_command *)((void *)command + command->cmdsize);
+         }
+-        if (!neutralized) {
+-            return;
+-        }
+-
+-        // Free space until __text, same calculation as LCPatchExecSlice.
+-        long freeLoadCommandCountLeft = 0;
+-        struct load_command *cmd2 = (struct load_command *)imageHeaderPtr;
+-        uint32_t textSectionOffset = 0;
+-        for (int i = 0; i < header->ncmds; i++) {
+-            if (cmd2->cmd == LC_SEGMENT_64) {
+-                struct segment_command_64 *seg = (struct segment_command_64 *)cmd2;
+-                if (strcmp(seg->segname, "__TEXT") == 0) {
+-                    for (uint32_t j = 0; j < seg->nsects; j++) {
+-                        struct section_64 *sect = (struct section_64 *)((void *)seg + sizeof(struct segment_command_64) + sizeof(struct section_64) * j);
+-                        if (strcmp(sect->sectname, "__text") == 0) {
+-                            textSectionOffset = sect->offset;
+-                        }
+-                    }
+-                }
+-            }
+-            cmd2 = (struct load_command *)((void *)cmd2 + cmd2->cmdsize);
+-        }
+-        freeLoadCommandCountLeft = (void*)header + textSectionOffset - (void*)cmd2;
+-        size_t needed = sizeof(struct dylib_command) + rnd32((uint32_t)strlen(newPath) + 1, 8);
+-        if (freeLoadCommandCountLeft >= (long)needed) {
+-            insertDylibCommand(LC_LOAD_DYLIB, newPath, header);
+-            result = 0;
+-        } else {
+-            result = 2;
+-        }
+     });
+     return result;
+ }
+ 
+-
+ NSArray<NSString *> *LCLoadCommandPaths(NSString *path) {
+     __block NSMutableArray<NSString *> *result = [NSMutableArray array];
+     LCParseMachO(path.fileSystemRepresentation, true, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
+diff --git a/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+index fb18697..e6de895 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+@@ -39,11 +39,28 @@ enum TweakMachOPatcher {
+         }
+     }
+ 
++    static func rpathNeeded(for file: URL, tweaksRoot: URL) -> String {
++        let dir = file.deletingLastPathComponent().path
++        let rootPath = tweaksRoot.path
++        var depth = 0
++        if dir.hasPrefix(rootPath) {
++            let rest = String(dir.dropFirst(rootPath.count))
++            depth = rest.split(separator: "/").count
++        }
++        return "@loader_path" + String(repeating: "/..", count: depth)
++    }
++
+     static func patch(_ url: URL, tweaksRoot: URL, providers: [Provider] = []) {
+         let ref = substrateReference(for: url, tweaksRoot: tweaksRoot)
+-        // In-place rewrites only. Appending new load commands (RPATH) is avoided:
+-        // the signer may drop commands appended after LC_CODE_SIGNATURE and
+-        // writing past the header slack can corrupt section headers.
++        // In-place rewrites only. Appending new load commands after
++        // LC_CODE_SIGNATURE gets dropped by the signer, so: overwrite the
++        // first existing RPATH in place to point at the Tweaks root (where
++        // the single shared CydiaSubstrate.framework copy lives) and rewrite
++        // load commands only when the new path fits the existing buffer.
++        let neededRPath = rpathNeeded(for: url, tweaksRoot: tweaksRoot)
++        if LCReplaceFirstRPath(url.path, neededRPath) != 0 {
++            LCAddMachORPath(url.path, neededRPath)
++        }
+         LCReplaceDylibPath(url.path,
+                            "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
+         LCReplaceDylibPath(url.path,
+-- 
+2.34.1
+

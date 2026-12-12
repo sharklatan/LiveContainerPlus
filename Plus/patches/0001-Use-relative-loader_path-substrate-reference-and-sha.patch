@@ -1,0 +1,130 @@
+From 94bbf8b5f35cb48899b9e30bb235a349bd9992b3 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 20:29:54 -0600
+Subject: [PATCH 1/5] Use relative @loader_path substrate reference and shared
+ copy in Tweaks root
+
+---
+ .../Utilities/TweakExtractor.swift            |  3 +-
+ .../Utilities/TweakMachOPatcher.swift         | 48 ++++++++++++++-----
+ LiveContainerSwiftUI/Views/LCTweaksView.swift |  8 +++-
+ 3 files changed, 45 insertions(+), 14 deletions(-)
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+index 5ec5ffb..204e478 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+@@ -102,7 +102,8 @@ enum TweakExtractor {
+                     }
+                 }
+             }
+-            TweakMachOPatcher.patchPackage(at: stage)
++            TweakMachOPatcher.ensureSharedSubstrate(in: base)
++            TweakMachOPatcher.patchPackage(at: stage, tweaksRoot: base)
+             try await LCUtils.signTweaks(tweakFolderUrl: stage, force: true)
+             let unsigned = TweakPackageInventory.machOFiles(in: stage)
+                 .filter { !checkCodeSignature($0.path) }
+diff --git a/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+index 522352a..fb18697 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+@@ -1,4 +1,3 @@
+-
+ import Foundation
+ 
+ enum TweakMachOPatcher {
+@@ -16,23 +15,50 @@ enum TweakMachOPatcher {
+         return "@rpath/\(file.lastPathComponent)"
+     }
+ 
+-    static func patch(_ url: URL, providers: [Provider] = []) {
+-        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
+-            LCPatchAddRPath(path, header)
++    /// Relative reference from the binary's directory up to the Tweaks root,
++    /// where the single shared CydiaSubstrate.framework copy lives.
++    static func substrateReference(for file: URL, tweaksRoot: URL) -> String {
++        let dir = file.deletingLastPathComponent().path
++        let rootPath = tweaksRoot.path
++        var depth = 0
++        if dir.hasPrefix(rootPath) {
++            let rest = String(dir.dropFirst(rootPath.count))
++            depth = rest.split(separator: "/").count
++        }
++        return "@loader_path/" + String(repeating: "../", count: depth) + "CydiaSubstrate.framework/CydiaSubstrate"
++    }
++
++    static func ensureSharedSubstrate(in tweaksRoot: URL) {
++        let fm = FileManager.default
++        let dest = tweaksRoot.appendingPathComponent("CydiaSubstrate.framework")
++        if fm.fileExists(atPath: dest.path) { return }
++        let src = URL(fileURLWithPath: Bundle.main.bundlePath)
++            .appendingPathComponent("Frameworks/CydiaSubstrate.framework")
++        if fm.fileExists(atPath: src.path) {
++            try? fm.copyItem(at: src, to: dest)
+         }
+-        LCAddMachORPath(url.path, "@loader_path/..")
++    }
++
++    static func patch(_ url: URL, tweaksRoot: URL, providers: [Provider] = []) {
++        let ref = substrateReference(for: url, tweaksRoot: tweaksRoot)
++        // In-place rewrites only. Appending new load commands (RPATH) is avoided:
++        // the signer may drop commands appended after LC_CODE_SIGNATURE and
++        // writing past the header slack can corrupt section headers.
++        LCReplaceDylibPath(url.path,
++                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
++        LCReplaceDylibPath(url.path,
++                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
+         LCReplaceDylibPath(url.path,
+-                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                           sharedSubstratePath)
++                           "@executable_path/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
+         LCReplaceDylibPath(url.path,
+-                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                           sharedSubstratePath)
++                           sharedSubstratePath, ref)
+         for provider in providers where provider.old != provider.new {
+             LCReplaceDylibPath(url.path, provider.old, provider.new)
+         }
+     }
+ 
+-    static func patchPackage(at root: URL) {
++    static func patchPackage(at root: URL, tweaksRoot: URL) {
++        ensureSharedSubstrate(in: tweaksRoot)
+         let files = TweakPackageInventory.machOFiles(in: root)
+         var providers: [Provider] = []
+         for file in files {
+@@ -41,7 +67,7 @@ enum TweakMachOPatcher {
+             }
+         }
+         for file in files {
+-            patch(file, providers: providers)
++            patch(file, tweaksRoot: tweaksRoot, providers: providers)
+         }
+     }
+ }
+diff --git a/LiveContainerSwiftUI/Views/LCTweaksView.swift b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+index 640908d..7c20a24 100644
+--- a/LiveContainerSwiftUI/Views/LCTweaksView.swift
++++ b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+@@ -363,12 +363,16 @@ struct LCTweakFolderView : View {
+         }
+     }
+     
++    private var tweaksRoot: URL {
++        baseUrl.lastPathComponent == "Tweaks" ? baseUrl : baseUrl.deletingLastPathComponent()
++    }
++
+     private func patchTweakBinary(_ url: URL) {
+-        TweakMachOPatcher.patch(url)
++        TweakMachOPatcher.patch(url, tweaksRoot: tweaksRoot)
+     }
+ 
+     private func patchTweakPackage(_ url: URL) {
+-        TweakMachOPatcher.patchPackage(at: url)
++        TweakMachOPatcher.patchPackage(at: url, tweaksRoot: tweaksRoot)
+     }
+ 
+     func startInstallTweak(_ urls: [URL]) async {
+-- 
+2.34.1
+
