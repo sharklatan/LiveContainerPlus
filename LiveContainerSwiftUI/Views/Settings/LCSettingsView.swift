@@ -82,6 +82,25 @@ struct LCSettingsView: View {
     var body: some View {
         NavigationView {
             Form {
+                Section {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 8) {
+                            Text("LiveContainer")
+                                .font(.title3.bold())
+                            Text("Plus")
+                                .font(.caption.bold())
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Color.orange))
+                        }
+                        Text("by SharkLatan.com")
+                            .font(.footnote)
+                            .foregroundStyle(.gray)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                }
                 if sharedModel.multiLCStatus != 2 {
                     Section{
                         if !certificateDataFound {

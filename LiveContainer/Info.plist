@@ -9,7 +9,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>LiveContainer</string>
+	<string>LiveContainer+</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
