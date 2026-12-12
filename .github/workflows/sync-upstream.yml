@@ -10,36 +10,52 @@ permissions:
 
 jobs:
   sync:
-    name: Sync official LiveContainer
+    name: Apply Plus layer to upstream
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.merge.outputs.changed }}
-      sha: ${{ steps.merge.outputs.sha }}
+      changed: ${{ steps.apply.outputs.changed }}
+      sha: ${{ steps.apply.outputs.sha }}
     steps:
-      - name: Checkout Plus
+      - name: Checkout Plus main branch (patch stack)
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
           ref: agent/upstream-and-own-feed
-      - name: Merge upstream
-        id: merge
+          path: plus-main
+      - name: Checkout upstream (clean)
+        uses: actions/checkout@v6
+        with:
+          repository: LiveContainer/LiveContainer
+          ref: main
+          fetch-depth: 0
+          path: target
+      - name: Apply Plus layer and push generated branch
+        id: apply
         env:
           TARGET_BRANCH: agent/upstream-and-own-feed
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          cp -r plus-main/Plus target/Plus
+          bash target/Plus/apply-plus.sh "$PWD/target"
+          cd target
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git remote add upstream https://github.com/LiveContainer/LiveContainer.git
-          git fetch --no-tags upstream main
-          if git merge-base --is-ancestor upstream/main HEAD; then
+          git add -A
+          git commit -m "Sync upstream $(git rev-parse --short HEAD) + Plus layer"
+          GEN_TREE=$(git rev-parse 'HEAD^{tree}')
+          AGENT_SHA=$(git -C ../plus-main rev-parse HEAD)
+          AGENT_TREE=$(git -C ../plus-main rev-parse 'HEAD^{tree}')
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$GEN_TREE" = "$AGENT_TREE" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "Sin cambios frente a la rama Plus actual."
             exit 0
           fi
-          git merge --no-edit upstream/main
-          git push origin "HEAD:${TARGET_BRANCH}"
+          git remote add plus-repo "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force-with-lease="refs/heads/${TARGET_BRANCH}:${AGENT_SHA}" plus-repo "HEAD:refs/heads/${TARGET_BRANCH}"
           echo 'changed=true' >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Rama Plus generada desde upstream + capa Plus: $(git rev-parse HEAD)"
 
   build:
     name: Build Plus with SideStorePlus
