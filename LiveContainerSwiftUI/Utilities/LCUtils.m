@@ -403,9 +403,10 @@
 }
 
 + (NSString *)getVersionInfo {
-    return [NSString stringWithFormat:@"Version %@-%@",
+    NSString *result = [NSString stringWithFormat:@"Version %@-%@",
             NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
             NSBundle.mainBundle.infoDictionary[@"LCVersionInfo"]];
+    return [result stringByReplacingOccurrencesOfString:@"-Release" withString:@"-Plus"];
 }
 
 + (NSData*)bookmarkForURL:(NSURL*) url {

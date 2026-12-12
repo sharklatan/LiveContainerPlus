@@ -307,9 +307,34 @@ struct LCSettingsView: View {
                 } footer: {
                     Text("lc.settings.warning".loc)
                 }
+
+                Section {
+                    HStack {
+                        Image("Twitter")
+                        Button("@SharkLatan") {
+                            openTwitterPlus()
+                        }
+                    }
+                    HStack {
+                        Image(systemName: "play.rectangle.fill")
+                        Button("SharkLatan") {
+                            openYouTubeShark()
+                        }
+                    }
+                    HStack {
+                        Image(systemName: "globe")
+                        Button("SharkLatan.com") {
+                            openSharkWebsite()
+                        }
+                    }
+                } header: {
+                    Text("Plus")
+                }
                 
                 VStack{
                     Text(LCUtils.getVersionInfo())
+                        .foregroundStyle(.gray)
+                    Text("Hecho con ❤️ por SharkLatan.com")
                         .foregroundStyle(.gray)
                         .onTapGesture(count: 5) {
                             sharedModel.developerMode = true
@@ -469,6 +494,18 @@ struct LCSettingsView: View {
     
     func openTwitter() {
         UIApplication.shared.open(URL(string: "https://twitter.com/khanhduytran0")!)
+    }
+
+    func openTwitterPlus() {
+        UIApplication.shared.open(URL(string: "https://x.com/sharklatan")!)
+    }
+
+    func openYouTubeShark() {
+        UIApplication.shared.open(URL(string: "https://www.youtube.com/@SharkLatan")!)
+    }
+
+    func openSharkWebsite() {
+        UIApplication.shared.open(URL(string: "https://sharklatan.com")!)
     }
 
     func clearNotifications() {
