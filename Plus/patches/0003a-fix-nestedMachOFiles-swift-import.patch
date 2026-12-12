@@ -1,0 +1,26 @@
+From 294ac83a9b20ebbd151c7e9318ce7681dc6d191d Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 12:00:42 -0600
+Subject: [PATCH] Fix Swift import of nestedMachOFiles NSError** as throws
+
+---
+ LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift b/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
+index b49afac..5d4713b 100644
+--- a/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
++++ b/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
+@@ -48,8 +48,7 @@ extension LCUtils {
+                 }
+                 // Sign every Mach-O inside the framework (executable + nested
+                 // dylibs), not only CFBundleExecutable.
+-                var error: NSError?
+-                let nested = SecuritySigner.nestedMachOFiles(inBundle: fileURL, error: &error) as? [URL] ?? []
++                let nested = (try? SecuritySigner.nestedMachOFiles(inBundle: fileURL)) as? [URL] ?? []
+                 if nested.isEmpty {
+                     if let executableURL = Bundle(url: fileURL)?.executableURL {
+                         filesToSign.append(executableURL)
+-- 
+2.34.1
+
