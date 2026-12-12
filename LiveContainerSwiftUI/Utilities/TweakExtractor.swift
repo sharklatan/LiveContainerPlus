@@ -150,7 +150,7 @@ enum TweakExtractor {
         }
     }
 
-    nonisolated static func commitStage(stage: URL, dest: URL, mode: Choice) throws {
+    private nonisolated static func commitStage(stage: URL, dest: URL, mode: Choice) throws {
         let fm = FileManager.default
         switch mode {
         case .replace:
