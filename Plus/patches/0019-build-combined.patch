@@ -1,0 +1,125 @@
+From 63b703d3c0fd15372525db2a2b873ff38e752a15 Mon Sep 17 00:00:00 2001
+From: OpenCode <opencode@localhost>
+Date: Sat, 12 Dec 2026 12:56:07 -0600
+Subject: [PATCH] residual Plus mainline files
+
+---
+ .github/build_github.sh     | 28 +++++++++++++++++++++++++---
+ .github/workflows/build.yml | 26 ++++++++++++++++++++------
+ 2 files changed, 45 insertions(+), 9 deletions(-)
+
+diff --git a/.github/build_github.sh b/.github/build_github.sh
+index dfa913d..06aa5e7 100644
+--- a/.github/build_github.sh
++++ b/.github/build_github.sh
+@@ -39,10 +39,32 @@ mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
+ /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Key string LCOpenSideStore" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
+ /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:DefaultValue bool false" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
+ 
+-# download SideStore
++# download the current SideStore nightly asset by GitHub release asset ID
+ cd tmp
+-wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa
+-unzip SideStore.ipa
++SIDESTORE_API="https://api.github.com/repos/sharklatan/SideStorePlus/releases/tags/nightly"
++SIDESTORE_RELEASE_JSON=$(curl -fsSL --retry 3 --retry-all-errors \
++  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
++  -H "Accept: application/vnd.github+json" \
++  "$SIDESTORE_API")
++SIDESTORE_ASSET_ID=$(printf '%s' "$SIDESTORE_RELEASE_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(a["id"] for a in d["assets"] if a["name"] == "SideStore.ipa"))')
++SIDESTORE_EXPECTED_VERSION=$(printf '%s' "$SIDESTORE_RELEASE_JSON" | python3 -c 'import json,re,sys; body=json.load(sys.stdin).get("body",""); m=re.search(r"Version: `([^`]+)`",body); print(m.group(1) if m else "")')
++if [ -z "$SIDESTORE_EXPECTED_VERSION" ]; then
++  echo "Could not determine the current SideStore nightly version" >&2
++  exit 1
++fi
++SIDESTORE_CACHEBUST="${GITHUB_RUN_ID:-0}-${GITHUB_RUN_ATTEMPT:-0}-$(date +%s%N)"
++SIDESTORE_URL="https://api.github.com/repos/sharklatan/SideStorePlus/releases/assets/${SIDESTORE_ASSET_ID}?cachebust=${SIDESTORE_CACHEBUST}"
++curl -fL --retry 3 --retry-all-errors \
++  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
++  -H "Accept: application/octet-stream" \
++  "$SIDESTORE_URL" -o SideStore.ipa
++unzip -q -o SideStore.ipa
++SIDESTORE_ACTUAL_VERSION=$(python3 -c 'import plistlib; print(plistlib.load(open("Payload/SideStore.app/Info.plist", "rb")).get("CFBundleShortVersionString", ""))')
++if [ "$SIDESTORE_ACTUAL_VERSION" != "$SIDESTORE_EXPECTED_VERSION" ]; then
++  echo "SideStore asset mismatch: expected $SIDESTORE_EXPECTED_VERSION, got $SIDESTORE_ACTUAL_VERSION" >&2
++  exit 1
++fi
++echo "Verified SideStore nightly: $SIDESTORE_ACTUAL_VERSION"
+ cd ..
+ 
+ # SideStore
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index c452c42..0d12bd4 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -1,10 +1,18 @@
+ name: Xcode - Build
+ 
+-on: 
+-  push:
+-  pull_request:
++on:
++  workflow_call:
++    inputs:
++      release__nightly:
++        type: boolean
++        required: false
++        default: true
++      ref:
++        type: string
++        required: false
++        default: ''
+   workflow_dispatch:
+-    inputs: 
++    inputs:
+       release__nightly:
+         description: Create a nightly release
+         type: boolean
+@@ -14,6 +22,8 @@ jobs:
+   build:
+     name: Build using xcodebuild command
+     runs-on: xcode-27
++    permissions:
++      contents: read
+     env:
+       scheme: LiveContainer
+       archive_path: archive
+@@ -29,6 +39,7 @@ jobs:
+       - name: Checkout
+         uses: actions/checkout@v6
+         with:
++          ref: ${{ inputs.ref || github.sha }}
+           submodules: recursive
+       - name: Set Scheme
+         id: scheme
+@@ -67,6 +78,8 @@ jobs:
+           name: ${{ env.archive_path }}.xcarchive.tar
+           path: ${{ env.archive_path }}.xcarchive.tar
+       - name: Create IPA
++        env:
++          GITHUB_TOKEN: ${{ github.token }}
+         run: |
+           sh .github/build_github.sh
+ 
+@@ -86,7 +99,7 @@ jobs:
+     name: Nightly Release
+     permissions:
+       contents: write
+-    if: inputs.release__nightly || github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
++    if: inputs.release__nightly || github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'workflow_call'
+     runs-on: ubuntu-latest
+     needs: [build]
+     concurrency:
+@@ -124,7 +137,8 @@ jobs:
+         uses: andelf/nightly-release@5834076edc55cc05975561c9722043f072ac5c26
+         env:
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+-        with: 
++        with:
++          only-when-changed: false
+           body: |
+             **Commit:** [${{ github.sha }}](https://github.com/${{ github.repository }}/commit/${{ github.sha }})
+             **Message:** ${{ github.event.head_commit.message }}
+-- 
+2.34.1
+

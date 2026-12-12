@@ -1,0 +1,1486 @@
+From 63b703d3c0fd15372525db2a2b873ff38e752a15 Mon Sep 17 00:00:00 2001
+From: OpenCode <opencode@localhost>
+Date: Sat, 12 Dec 2026 12:56:07 -0600
+Subject: [PATCH] residual Plus mainline files
+
+---
+ .github/apps.json            | 112 +++++++++++++++++------------------
+ .github/apps_nightly.json    |  26 ++++----
+ .github/apps_ss_lc.json      |  62 +++++++++----------
+ screenshots/plus-release.png | Bin 0 -> 59435 bytes
+ 4 files changed, 100 insertions(+), 100 deletions(-)
+ create mode 100644 screenshots/plus-release.png
+
+diff --git a/.github/apps.json b/.github/apps.json
+index 6fe9fb4..20de6b1 100644
+--- a/.github/apps.json
++++ b/.github/apps.json
+@@ -1,30 +1,30 @@
+ {
+-  "name": "LiveContainer",
++  "name": "LiveContainerPlus + SideStorePlus",
+   "identifier": "com.livecontainer.source",
+-  "website": "https://github.com/LiveContainer/LiveContainer",
+-  "subtitle": "LiveContainer official AltStore Source.",
+-  "description": "This is the official AltStore Source for LiveContainer.\n\n Run iOS apps without actually installing them!",
++  "website": "https://github.com/sharklatan/LiveContainerPlus",
++  "subtitle": "LiveContainerPlus update source.",
++  "description": "Updates for the LiveContainerPlus and SideStorePlus combined build.",
+   "tintColor": "#0784FC",
+-  "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+-  "headerURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/header.png",
++  "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
++  "headerURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/header.png",
+   "apps": [
+     {
+       "beta": false,
+-      "name": "LiveContainer",
++      "name": "LiveContainerPlus + SideStorePlus",
+       "bundleIdentifier": "com.kdt.livecontainer",
+       "developerName": "LiveContainer Team",
+       "subtitle": "Run iOS apps without actually installing them!",
+       "version": "3.6.1",
+       "versionDate": "2025-08-19",
+-      "versionDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0).\r \n\u2022 Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n\u2022 Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n\u2022 Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n\u2022 Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n\u2022 Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n\u2022 Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n\u2022 On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n\u2022 The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n\u2022 Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n\u2022 Added Korean translation, contributed by @Dr-Sauce.  ",
+-      "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.1/LiveContainer.ipa",
++      "versionDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0).\r \n• Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n• Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n• Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n• Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n• Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n• Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n• On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n• The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n• Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n• Added Korean translation, contributed by @Dr-Sauce.  ",
++      "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.1/LiveContainer.ipa",
+       "localizedDescription": "Run iOS apps without actually installing them!",
+-      "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
++      "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
+       "tintColor": "#0784FC",
+       "category": "utilities",
+       "size": 4232092,
+       "screenshotURLs": [
+-        "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/1.png"
++        "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/1.png"
+       ],
+       "appPermissions": {
+         "entitlements": [
+@@ -82,78 +82,78 @@
+         {
+           "version": "3.6.1",
+           "date": "2025-08-19T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0).\r \n\u2022 Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n\u2022 Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n\u2022 Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n\u2022 Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n\u2022 Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n\u2022 Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n\u2022 On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n\u2022 The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n\u2022 Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n\u2022 Added Korean translation, contributed by @Dr-Sauce.  ",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.1/LiveContainer.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0).\r \n• Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n• Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n• Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n• Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n• Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n• Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n• On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n• The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n• Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n• Added Korean translation, contributed by @Dr-Sauce.  ",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.1/LiveContainer.ipa",
+           "size": 4232092
+         },
+         {
+           "version": "3.6.0",
+           "date": "2025-08-01T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A\u2013Z, Z\u2013A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe\u2019ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app\u2019s container.\r \nLanguage Switching\r\nWe\u2019ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer\u2019s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn\u2019t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n\u2022 Traditional Chinese \u2014 Jack Black  \r\n\u2022 Italian \u2014 @Checkm8ra1n  \r\n\u2022 Turkish \u2014 @sekertr  \r\n\u2022 Vietnamese \u2014 @khanhduytran0  \r\n\u2022 Portuguese \u2014 @DaniTrox  \r\n\u2022 Arabic \u2014 dlshad2  \r\n\u2022 French \u2014 @p-sage  \r\n\u2022 German \u2014 @BeityBytes  \r\n\u2022 Japanese \u2014 @naolad  \r\n\u2022 Swedish \u2014 @se2crid",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.0/LiveContainer.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A–Z, Z–A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe’ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app’s container.\r \nLanguage Switching\r\nWe’ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer’s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn’t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n• Traditional Chinese — Jack Black  \r\n• Italian — @Checkm8ra1n  \r\n• Turkish — @sekertr  \r\n• Vietnamese — @khanhduytran0  \r\n• Portuguese — @DaniTrox  \r\n• Arabic — dlshad2  \r\n• French — @p-sage  \r\n• German — @BeityBytes  \r\n• Japanese — @naolad  \r\n• Swedish — @se2crid",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.0/LiveContainer.ipa",
+           "size": 4223004
+         },
+         {
+           "version": "3.5.1",
+           "date": "2025-06-16T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.0+ / AltStore 2.0+ to install.\r\n>[!NOTE]\r\n> This a minor release that solves the following issues in version 3.5.0. For more information, please see [3.5.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.5.0).\r \nImprovement\r\nFix 590: We adopted a new method for relaunching LiveContainer which makes apps launch faster compared to 3.5.0. by @khanhduytran0\r \nBug Fix\r\nFix Liquid Glass option need to be toggled off and on in order to work. It's off by default now and you can toggle it on in iOS Settings -> Apps -> LiveContainer -> Enable Liquid Glass\r \n",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.5.1/LiveContainer.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.0+ / AltStore 2.0+ to install.\r\n>[!NOTE]\r\n> This a minor release that solves the following issues in version 3.5.0. For more information, please see [3.5.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.5.0).\r \nImprovement\r\nFix 590: We adopted a new method for relaunching LiveContainer which makes apps launch faster compared to 3.5.0. by @khanhduytran0\r \nBug Fix\r\nFix Liquid Glass option need to be toggled off and on in order to work. It's off by default now and you can toggle it on in iOS Settings -> Apps -> LiveContainer -> Enable Liquid Glass\r \n",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.5.1/LiveContainer.ipa",
+           "size": 2928772
+         },
+         {
+           "version": "3.5.0",
+           "date": "2025-06-15T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.0+ / AltStore 2.0+ to install.\r\n>[!Note]\r\n> We recommend using SideStore 0.6.2-20250420.25+ or AltStore 2.2.1+ to import your certificate directly, without needing to apply a patch when setting up JIT-Less mode.\r \nAfter two months of development, we're proud to announce the release of LiveContainer 3.5.0! This update brings powerful new features like multitasking and better ADP certificate support, along with several bug fixes, improvements, and new language translations.\r \nMultitasking\r\nOne of LiveContainer\u2019s main limitations has been the inability to open more than one app at a time. Our new multitasking feature addresses that.\r \nYou can now launch multiple apps simultaneously in in-app virtual windows. These windows can be resized, scaled, and even displayed using the native Picture-in-Picture (PiP) feature. On iPads, apps can run in native window mode, displaying each app in a separate system window.\r \nAnd if you wish, you can choose to run apps in multitasking mode by default in settings.\r \nTo use multitasking:\r\n1. Convert the app you want to multitask into a shared app.\r\n2. Hold its banner and tap \"Multitask\".\r \n>[!Note]\r\n>1. To use multitasking, ensure you select \"Keep Extension\" when installing via SideStore/AltStore.  \r\n>2. Most common apps are compatible, but some may have issues.  \r\n>3. If you want to enable JIT for multitasked apps, you\u2019ll need a JIT enabler that supports attaching by PID \u2014 coming soon in StikDebug.\r \nADP Certificate Support\r\nLiveContainer now officially supports ADP development certificates. Thanks to PR 537 by @SoY0ung, LiveContainer uses the app group included in your \".mobileprovision\" file, rather than hard-coded SideStore/AltStore app groups. This unlocks multitasking and other features.\r \n>[!Note]\r\n>1. Only development certificates are supported.  \r\n>2. To use multitasking, your \".mobileprovision\" must contain at least one app group. \r\n>3. To enable keychain separation, LiveContainer must be signed with all 128 required keychain access groups.  \r\n>4. We recommend changing LiveContainer's bundle ID to match the \"application-identifier\" in your \".mobileprovision\".\r \niOS 26 Liquid Glass Support\r\nAlthough LiveContainer is currently built with iOS 18.2 SDK, we include an option to enable Liquid Glass for LiveContainer's UI if you have upgraded to iOS 26. You can find this option in iOS Settings-> Apps -> LiveContainer -> enable Liquid Glass.\r \nImprovements\r\n\u2022 Optimized app launching process for faster startup:\r\n  - No longer moves shared app data to a private folder.\r\n  - Uses a new method to override the main executable path, avoiding SIGSEGV signal handlers.\r\n  - Removed app lock and use container lock only.\r\n\u2022 Added \".tipa\" support (467). Note: this allows installing \".tipa\" files, but does not mean the app will run properly without correct entitlements.\r\n\u2022 You can now search for apps in the app list.\r\n\u2022 Renamed StikJIT (Standalone) to StikDebug.\r \nBug Fixes\r\n\u2022 Fixed 200 by directly setting \"dyld.config.process.mainExecutablePath\" to app's real main executable path, ensuring \"_NSGetExecutablePath\" returns the correct value.\r\n\u2022 Fixed 326 by correcting an error in \"Info.plist\". Note: HealthKit entitlements are still required to access health data.\r\n\u2022 Alleviate 423 by avoiding dyld library validation bypass on signed apps, which otherwise prevents apps that requires JIT from executing JIT pages on A15+\r\n\u2022 Fixed 478 by moving the JIT enabling window to \"LCAppListView\".\r\n\u2022 Fixed 476 by updating ZSign.\r\n\u2022 Fixed 497 by resolving an issue in dyld library validation bypass.\r\n\u2022 Fixed iOS 16.2 (495) and iOS 18.4+ on iPad 7 (531).\r\n\u2022 Fixed 518 by sending KVO notifications when UsedDefaults is changed.\r\n\u2022 Fixed 582 by invalidating duplicate library load commands.\r \nDeprecated Features\r\nSideStore/AltStore Patching\r\nWith SideStore 0.6.2-20250420.25 and AltStore 2.2.1 both supporting certificate export, patching these stores is no longer necessary. This feature is now deprecated and will be removed in the next major release.\r \nTranslations\r\nThanks to our community translators, LiveContainer now supports:\r \n\u2022 Traditional Chinese \u2014 Jack Black  \r\n\u2022 Italian \u2014 @Checkm8ra1n  \r\n\u2022 Turkish \u2014 @sekertr  \r\n\u2022 Vietnamese \u2014 @khanhduytran0  \r\n\u2022 Portuguese \u2014 @DaniTrox  \r \nSpecial thanks to the following contributors for continuing to update translations:\r\n\u2022 Arabic \u2014 dlshad2  \r\n\u2022 French \u2014 @p-sage  \r\n\u2022 German \u2014 @BeityBytes  \r\n\u2022 Japanese \u2014 @naolad  \r\n\u2022 Swedish \u2014 @se2crid\r \nCredits\r\nShout out to @khanhduytran0 for doing a lot of research under the hood which made the multitasking feature possible! \r\nGreat thanks to @neoarz for providing us certificates so we can test support for ADP certificate!",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.5.0/LiveContainer.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.0+ / AltStore 2.0+ to install.\r\n>[!Note]\r\n> We recommend using SideStore 0.6.2-20250420.25+ or AltStore 2.2.1+ to import your certificate directly, without needing to apply a patch when setting up JIT-Less mode.\r \nAfter two months of development, we're proud to announce the release of LiveContainer 3.5.0! This update brings powerful new features like multitasking and better ADP certificate support, along with several bug fixes, improvements, and new language translations.\r \nMultitasking\r\nOne of LiveContainer’s main limitations has been the inability to open more than one app at a time. Our new multitasking feature addresses that.\r \nYou can now launch multiple apps simultaneously in in-app virtual windows. These windows can be resized, scaled, and even displayed using the native Picture-in-Picture (PiP) feature. On iPads, apps can run in native window mode, displaying each app in a separate system window.\r \nAnd if you wish, you can choose to run apps in multitasking mode by default in settings.\r \nTo use multitasking:\r\n1. Convert the app you want to multitask into a shared app.\r\n2. Hold its banner and tap \"Multitask\".\r \n>[!Note]\r\n>1. To use multitasking, ensure you select \"Keep Extension\" when installing via SideStore/AltStore.  \r\n>2. Most common apps are compatible, but some may have issues.  \r\n>3. If you want to enable JIT for multitasked apps, you’ll need a JIT enabler that supports attaching by PID — coming soon in StikDebug.\r \nADP Certificate Support\r\nLiveContainer now officially supports ADP development certificates. Thanks to PR 537 by @SoY0ung, LiveContainer uses the app group included in your \".mobileprovision\" file, rather than hard-coded SideStore/AltStore app groups. This unlocks multitasking and other features.\r \n>[!Note]\r\n>1. Only development certificates are supported.  \r\n>2. To use multitasking, your \".mobileprovision\" must contain at least one app group. \r\n>3. To enable keychain separation, LiveContainer must be signed with all 128 required keychain access groups.  \r\n>4. We recommend changing LiveContainer's bundle ID to match the \"application-identifier\" in your \".mobileprovision\".\r \niOS 26 Liquid Glass Support\r\nAlthough LiveContainer is currently built with iOS 18.2 SDK, we include an option to enable Liquid Glass for LiveContainer's UI if you have upgraded to iOS 26. You can find this option in iOS Settings-> Apps -> LiveContainer -> enable Liquid Glass.\r \nImprovements\r\n• Optimized app launching process for faster startup:\r\n  - No longer moves shared app data to a private folder.\r\n  - Uses a new method to override the main executable path, avoiding SIGSEGV signal handlers.\r\n  - Removed app lock and use container lock only.\r\n• Added \".tipa\" support (467). Note: this allows installing \".tipa\" files, but does not mean the app will run properly without correct entitlements.\r\n• You can now search for apps in the app list.\r\n• Renamed StikJIT (Standalone) to StikDebug.\r \nBug Fixes\r\n• Fixed 200 by directly setting \"dyld.config.process.mainExecutablePath\" to app's real main executable path, ensuring \"_NSGetExecutablePath\" returns the correct value.\r\n• Fixed 326 by correcting an error in \"Info.plist\". Note: HealthKit entitlements are still required to access health data.\r\n• Alleviate 423 by avoiding dyld library validation bypass on signed apps, which otherwise prevents apps that requires JIT from executing JIT pages on A15+\r\n• Fixed 478 by moving the JIT enabling window to \"LCAppListView\".\r\n• Fixed 476 by updating ZSign.\r\n• Fixed 497 by resolving an issue in dyld library validation bypass.\r\n• Fixed iOS 16.2 (495) and iOS 18.4+ on iPad 7 (531).\r\n• Fixed 518 by sending KVO notifications when UsedDefaults is changed.\r\n• Fixed 582 by invalidating duplicate library load commands.\r \nDeprecated Features\r\nSideStore/AltStore Patching\r\nWith SideStore 0.6.2-20250420.25 and AltStore 2.2.1 both supporting certificate export, patching these stores is no longer necessary. This feature is now deprecated and will be removed in the next major release.\r \nTranslations\r\nThanks to our community translators, LiveContainer now supports:\r \n• Traditional Chinese — Jack Black  \r\n• Italian — @Checkm8ra1n  \r\n• Turkish — @sekertr  \r\n• Vietnamese — @khanhduytran0  \r\n• Portuguese — @DaniTrox  \r \nSpecial thanks to the following contributors for continuing to update translations:\r\n• Arabic — dlshad2  \r\n• French — @p-sage  \r\n• German — @BeityBytes  \r\n• Japanese — @naolad  \r\n• Swedish — @se2crid\r \nCredits\r\nShout out to @khanhduytran0 for doing a lot of research under the hood which made the multitasking feature possible! \r\nGreat thanks to @neoarz for providing us certificates so we can test support for ADP certificate!",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.5.0/LiveContainer.ipa",
+           "size": 2928881
+         },
+         {
+           "version": "3.4.0",
+           "date": "2025-04-20T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.0+ / AltStore 2.0+ to install.\r \nThis version improved app re-signing experience, add support for new JIT enablers, increased compatibility with relatively old apps and add translation for Arabic, French, German, Japanese, Portuguese and Swedish.\r \n>[!Note]\r\nLiveContainer has upgraded SDK version to 18.2, which breaks some apps that works on previous versions. Fortunately we have developed the \"Spoof SDK Version\" feature, forcing system libraries to operate in the SDK version the app is built with. You can enable \"Spoof SDK Version\".\r \n\r\nNew Features\r\n1. New Re-Sign Strategy\r\nInstead of keeping track of expiration date, LiveContainer now directly ask iOS to determine whether the code signature is valid, which significantly decreases app re-sign rate. For now your apps will be re-signed only if their code signature is invalid, which probably happens when your certificate is expired (usually takes a year), or is revoked (when you reinstall SideStore/AltStore).\r \n2. Support for StikJIT(StikDebug), SideStore JIT\r\n [StikJIT(StikDebug)](https://github.com/StephenDev0/StikJIT) is the newest on-device JIT enabler powered by [idevice](https://github.com/jkcoxson/idevice). You can now install it both as a standalone app or install it inside LiveContainer. See 265 item 5.8 for more information.\r \nSideStore has recently switched its backend to idevice and added on-device JIT support. For now its JIT URL Scheme has not been implemented so you have to manually enable JIT for LiveContainer.\r \n3. Spoof SDK version\r\nSpoofing SDK version forces system libraries to operate in the SDK version the app is built with. This fix works surprisingly well so we decided to enable it by default for newly installed apps. This fixes some old apps crashing because of the new SDK. We also removed the \"Bypass AssertBarrierOnQueue\" fix since the root cause is SDK version.\r \nFix 421 422\r \n4. Support Import Certificate From SideStore\r\nWith [this SideStore pr](https://github.com/SideStore/SideStore/pull/959), we can now directly retrieve certificate from SideStore (0.6.2-20250420.25+) without the patch, thus simplifying the process of enabling JIT-Less mode.\r \n5. Game Mode Support\r\nWith the SDK version upgrade, LiveContainer now supports game mode. If you don't need it, you can turn it off in the control center. \r \nBug Fixes\r\n1. Fix a regression caused by NSBundle path fix. Fix 409\r\n2. Keep app's plugin folder in case some apps need files inside. Fix hugeBlack/LiveContainer43\r\n3. Add TPRO rw in overwrite exec path in case the executable path is TPRO protected. Fix 327\r\n4. Replace all \"withCheckedContinuation\" with \"withUnsafeContinuation\" to solve crash on iOS 18.0 beta. Fix 435\r\n5. Add file permission to solve some sign issues. Fix 448\r \nRemoved Features\r\nThe following features are removed because it's not useful in current version or constantly causing issues.\r\n1. AltSign: We drop AltSign support because it's constantly causing issues and it's relatively old.\r\n2. Bypass AssertBarrierOnQueue: It is replaced by \"Spoof SDK version\"\r\n3. Sign Only on Signature Expires: It's now useless as we directly determine if an app's code signature is valid by asking the system.\r \nTranslation\r\nLiveContainer is now translated into Arabic, Simplified Chinese, French, German, Japanese, Portuguese and Swedish\r\n\u2022 Arabic: translated by dlshad2\r\n\u2022 French: translated by @p-sage\r\n\u2022 German: translated by @BeityBytes\r\n\u2022 Japanese: translated by @naolad\r\n\u2022 Portuguese: translated by damn_the_daniel\r\n\u2022 Swedish: translated by @se2crid\r \nCredit\r\nShout out to @khanhduytran0 for doing a lot of research under the hood!\r \nOther\r\nLiveContainer is now migrated from a Theos project to a Xcode project, which simplifies the development and significantly decreased Github Actions build time (2 minutes now and around 10 minutes previously)",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.4.0/LiveContainer.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.0+ / AltStore 2.0+ to install.\r \nThis version improved app re-signing experience, add support for new JIT enablers, increased compatibility with relatively old apps and add translation for Arabic, French, German, Japanese, Portuguese and Swedish.\r \n>[!Note]\r\nLiveContainer has upgraded SDK version to 18.2, which breaks some apps that works on previous versions. Fortunately we have developed the \"Spoof SDK Version\" feature, forcing system libraries to operate in the SDK version the app is built with. You can enable \"Spoof SDK Version\".\r \n\r\nNew Features\r\n1. New Re-Sign Strategy\r\nInstead of keeping track of expiration date, LiveContainer now directly ask iOS to determine whether the code signature is valid, which significantly decreases app re-sign rate. For now your apps will be re-signed only if their code signature is invalid, which probably happens when your certificate is expired (usually takes a year), or is revoked (when you reinstall SideStore/AltStore).\r \n2. Support for StikJIT(StikDebug), SideStore JIT\r\n [StikJIT(StikDebug)](https://github.com/StephenDev0/StikJIT) is the newest on-device JIT enabler powered by [idevice](https://github.com/jkcoxson/idevice). You can now install it both as a standalone app or install it inside LiveContainer. See 265 item 5.8 for more information.\r \nSideStore has recently switched its backend to idevice and added on-device JIT support. For now its JIT URL Scheme has not been implemented so you have to manually enable JIT for LiveContainer.\r \n3. Spoof SDK version\r\nSpoofing SDK version forces system libraries to operate in the SDK version the app is built with. This fix works surprisingly well so we decided to enable it by default for newly installed apps. This fixes some old apps crashing because of the new SDK. We also removed the \"Bypass AssertBarrierOnQueue\" fix since the root cause is SDK version.\r \nFix 421 422\r \n4. Support Import Certificate From SideStore\r\nWith [this SideStore pr](https://github.com/SideStore/SideStore/pull/959), we can now directly retrieve certificate from SideStore (0.6.2-20250420.25+) without the patch, thus simplifying the process of enabling JIT-Less mode.\r \n5. Game Mode Support\r\nWith the SDK version upgrade, LiveContainer now supports game mode. If you don't need it, you can turn it off in the control center. \r \nBug Fixes\r\n1. Fix a regression caused by NSBundle path fix. Fix 409\r\n2. Keep app's plugin folder in case some apps need files inside. Fix hugeBlack/LiveContainer43\r\n3. Add TPRO rw in overwrite exec path in case the executable path is TPRO protected. Fix 327\r\n4. Replace all \"withCheckedContinuation\" with \"withUnsafeContinuation\" to solve crash on iOS 18.0 beta. Fix 435\r\n5. Add file permission to solve some sign issues. Fix 448\r \nRemoved Features\r\nThe following features are removed because it's not useful in current version or constantly causing issues.\r\n1. AltSign: We drop AltSign support because it's constantly causing issues and it's relatively old.\r\n2. Bypass AssertBarrierOnQueue: It is replaced by \"Spoof SDK version\"\r\n3. Sign Only on Signature Expires: It's now useless as we directly determine if an app's code signature is valid by asking the system.\r \nTranslation\r\nLiveContainer is now translated into Arabic, Simplified Chinese, French, German, Japanese, Portuguese and Swedish\r\n• Arabic: translated by dlshad2\r\n• French: translated by @p-sage\r\n• German: translated by @BeityBytes\r\n• Japanese: translated by @naolad\r\n• Portuguese: translated by damn_the_daniel\r\n• Swedish: translated by @se2crid\r \nCredit\r\nShout out to @khanhduytran0 for doing a lot of research under the hood!\r \nOther\r\nLiveContainer is now migrated from a Theos project to a Xcode project, which simplifies the development and significantly decreased Github Actions build time (2 minutes now and around 10 minutes previously)",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.4.0/LiveContainer.ipa",
+           "size": 2764540
+         },
+         {
+           "version": "3.3.1",
+           "date": "2025-03-16T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version *\u26a0\ufe0fREQUIRES\u26a0\ufe0f* SideStore 0.6.0+ / AltStore 2.0+ to install.\r \nNew Features\r\nAdapt JitStreamer-EB 0.2.4 Protocol\r\nLiveContainer is now compatible with JitStreamer-EB 0.2.4. Now JIT acquisition happens after app launch, so LiveContainer will show an alert to tell you whether JIT is successfully acquired.\r \nSee [3.3.0](https://github.com/LiveContainer/LiveContainer/releases/3.3.0) for more new features.",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.3.1/com.kdt.livecontainer_3.3.1.ipa",
++          "localizedDescription": "⚠️This version *⚠️REQUIRES⚠️* SideStore 0.6.0+ / AltStore 2.0+ to install.\r \nNew Features\r\nAdapt JitStreamer-EB 0.2.4 Protocol\r\nLiveContainer is now compatible with JitStreamer-EB 0.2.4. Now JIT acquisition happens after app launch, so LiveContainer will show an alert to tell you whether JIT is successfully acquired.\r \nSee [3.3.0](https://github.com/sharklatan/LiveContainerPlus/releases/3.3.0) for more new features.",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.3.1/com.kdt.livecontainer_3.3.1.ipa",
+           "size": 3146175
+         },
+         {
+           "version": "3.3.0",
+           "date": "2025-03-14T07:00:00Z",
+-          "localizedDescription": "This update includes several compatibility and bug fixes, as well as new features such as JITStreamer-EB support and the ability to install from URLs and share sheets. Additionally, we have changed some confusing text.\r \n>[!Note]\r\nDue to a change of LiveContainer's entitlement and a bug with SideStore/AltStore, SideStore 0.6.0+ / AltStore 2.0+ is required to install LiveContainer 3.3.0\r \nNew Features\r\nInstall from URL / Share Sheet\r\nYou can now install apps directly from a URL by using the plus button on the \"My Apps\" page or by using an install URL like \"livecontainer://install?url=xxxxxxx\". Additionally, you can share an IPA file directly from other apps via the share sheet. (Please note that iOS may hide LiveContainer in the \"More\" section\u2014simply tap \"More\" and scroll down to find it.)\r\nShare File to Guest Apps\r\nFiles can now be shared to guest apps when they are running through the share sheet.\r \nImplement 320\r \nJITStreamer-EB Support\r\n[JITStreamer-EB](https://jkcoxson.com/jitstreamer) is now available in LiveContainer. To use it:\r\n\u2022 Set it up first in JITStreamer-EB's website\r\n\u2022 Go to LiveContainer settings->JIT Enabler->Select JITStreamer-EB. You can leave the \"Address\" blank if you are using official server and it's default to \"http://[fd00::]:9172\".\r\n\u2022 Long press the app that needs JIT->Settings->enable Launch with JIT->Tap Run, LiveContainer will contact the server and enable JIT for that app.\r \n>[!Note]\r\nJIT is broken in iOS 18.4 Beta 1, please avoid this version.\r \n\"Entitlement File\" Section in JITLess Diagnose\r\nThe \"Entitlement File\" section is now available in the JITLess Diagnose page, making it easier and more accurate to diagnose issues with your JITLess setup.\r \nPersonal Certificate Support (Untestsed)\r\nLiveContainer can now be used without SideStore/AltStore if you import the certificate used to sign it. Please note that for LiveContainer to work correctly, some changes must be made to the bundle and entitlement:\r\n\u2022 The bundle ID must match the one in the .mobileprovision file without a prefix.\r\n\u2022 LiveContainer must be signed with the get-task-allow=true entitlement, meaning Enterprise certificates will not work.\r\n\u2022 To use the keychain separation feature, LiveContainer must be signed with the correct entitlement. Please refer to entitlements.xml for the required keychain access groups.\r \n\r\nYou can check these criteria in Settings->JITLess Diagnose->Entitlement File. All items except com.apple.security.application-groups should be green.\r \nImplement 54 64 231\r \nUp to 128 Containers Per App\r\nWith the release of SideStore 0.6.0, which fixes the entitlement issue with Keychain Access Groups, you can now create up to 128 containers for each app. Each container created in version 3.3.0 will be assigned a random Keychain Access Group to prevent crashes caused by Keychain Access Group collisions.\r \nHide LiveContainer\r\nTo bypass some app's injection detection, 3 following options are added to app-specific settings.\r\n\u2022 Hide LiveContainer from Dyld Api\r\n\u2022 Don't Inject TweakLoader\r\n\u2022 Don't Load TweakLoader\r \nFor most apps, enabling the first two options should be sufficient to bypass injection detection. However, please note that if TweakLoader is not loaded, some features (like app fast switching) may not be available.\r \nFix 146 338\r \nArchive Option when Installing 2nd LiveContainer\r\nYou can now archive the second LiveContainer instead of installing it directly, allowing you to customize it as needed.\r \nURL to Launch to LiveContainer's UI\r\nYou can now use \"livecontainer://livecontainer-launch?bundle-name=ui\"to launch to LiveContainer's UI\r \nBug Fixes\r\n\u2022 Fix 314: Frameworks in the tweaks folder are now signed and injected correctly.\r\n\u2022 Fix 318: Resolved an issue in fishhook that caused crashes when handling invalid \"symtab_index\".\r\n\u2022 Fix 332: Fixed a dyld issue where the wrong image was being used when dyld functions were hooked.\r\n\u2022 Fix 329: Insert \"LC_ID_DYLIB\" load command to resolve segment-related issues.\r\n\u2022 Fix 358 374: Dopamine's dyld patch is taken into account when bypassing dyld library validation.\r\n\u2022 Fix 381: LiveContainer can correctly close itself when it is hidden.\r\n\u2022 Fix 384: All settings are correctly copied when replacing app.\r\n\u2022 Fixed UI issues when the \"Button Shape\" accessibility setting was enabled.\r\n\u2022 Improved some previously confusing or misleading text.",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.3.0/com.kdt.livecontainer_3.3.0.ipa",
++          "localizedDescription": "This update includes several compatibility and bug fixes, as well as new features such as JITStreamer-EB support and the ability to install from URLs and share sheets. Additionally, we have changed some confusing text.\r \n>[!Note]\r\nDue to a change of LiveContainer's entitlement and a bug with SideStore/AltStore, SideStore 0.6.0+ / AltStore 2.0+ is required to install LiveContainer 3.3.0\r \nNew Features\r\nInstall from URL / Share Sheet\r\nYou can now install apps directly from a URL by using the plus button on the \"My Apps\" page or by using an install URL like \"livecontainer://install?url=xxxxxxx\". Additionally, you can share an IPA file directly from other apps via the share sheet. (Please note that iOS may hide LiveContainer in the \"More\" section—simply tap \"More\" and scroll down to find it.)\r\nShare File to Guest Apps\r\nFiles can now be shared to guest apps when they are running through the share sheet.\r \nImplement 320\r \nJITStreamer-EB Support\r\n[JITStreamer-EB](https://jkcoxson.com/jitstreamer) is now available in LiveContainer. To use it:\r\n• Set it up first in JITStreamer-EB's website\r\n• Go to LiveContainer settings->JIT Enabler->Select JITStreamer-EB. You can leave the \"Address\" blank if you are using official server and it's default to \"http://[fd00::]:9172\".\r\n• Long press the app that needs JIT->Settings->enable Launch with JIT->Tap Run, LiveContainer will contact the server and enable JIT for that app.\r \n>[!Note]\r\nJIT is broken in iOS 18.4 Beta 1, please avoid this version.\r \n\"Entitlement File\" Section in JITLess Diagnose\r\nThe \"Entitlement File\" section is now available in the JITLess Diagnose page, making it easier and more accurate to diagnose issues with your JITLess setup.\r \nPersonal Certificate Support (Untestsed)\r\nLiveContainer can now be used without SideStore/AltStore if you import the certificate used to sign it. Please note that for LiveContainer to work correctly, some changes must be made to the bundle and entitlement:\r\n• The bundle ID must match the one in the .mobileprovision file without a prefix.\r\n• LiveContainer must be signed with the get-task-allow=true entitlement, meaning Enterprise certificates will not work.\r\n• To use the keychain separation feature, LiveContainer must be signed with the correct entitlement. Please refer to entitlements.xml for the required keychain access groups.\r \n\r\nYou can check these criteria in Settings->JITLess Diagnose->Entitlement File. All items except com.apple.security.application-groups should be green.\r \nImplement 54 64 231\r \nUp to 128 Containers Per App\r\nWith the release of SideStore 0.6.0, which fixes the entitlement issue with Keychain Access Groups, you can now create up to 128 containers for each app. Each container created in version 3.3.0 will be assigned a random Keychain Access Group to prevent crashes caused by Keychain Access Group collisions.\r \nHide LiveContainer\r\nTo bypass some app's injection detection, 3 following options are added to app-specific settings.\r\n• Hide LiveContainer from Dyld Api\r\n• Don't Inject TweakLoader\r\n• Don't Load TweakLoader\r \nFor most apps, enabling the first two options should be sufficient to bypass injection detection. However, please note that if TweakLoader is not loaded, some features (like app fast switching) may not be available.\r \nFix 146 338\r \nArchive Option when Installing 2nd LiveContainer\r\nYou can now archive the second LiveContainer instead of installing it directly, allowing you to customize it as needed.\r \nURL to Launch to LiveContainer's UI\r\nYou can now use \"livecontainer://livecontainer-launch?bundle-name=ui\"to launch to LiveContainer's UI\r \nBug Fixes\r\n• Fix 314: Frameworks in the tweaks folder are now signed and injected correctly.\r\n• Fix 318: Resolved an issue in fishhook that caused crashes when handling invalid \"symtab_index\".\r\n• Fix 332: Fixed a dyld issue where the wrong image was being used when dyld functions were hooked.\r\n• Fix 329: Insert \"LC_ID_DYLIB\" load command to resolve segment-related issues.\r\n• Fix 358 374: Dopamine's dyld patch is taken into account when bypassing dyld library validation.\r\n• Fix 381: LiveContainer can correctly close itself when it is hidden.\r\n• Fix 384: All settings are correctly copied when replacing app.\r\n• Fixed UI issues when the \"Button Shape\" accessibility setting was enabled.\r\n• Improved some previously confusing or misleading text.",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.3.0/com.kdt.livecontainer_3.3.0.ipa",
+           "size": 3155485
+         },
+         {
+           "version": "3.2.0",
+           "date": "2025-01-15T07:00:00Z",
+-          "localizedDescription": "This version focuses on compatibility issues, bug fixes, and QOL changes.\r \n> [!Note]\r\nThis update introduces a change in how settings are stored. Downgrading after updating will result in the loss of all app-specific settings. Please remember to reinstall the second LiveContainer to prevent data conflict.\r\nAdditionally, some apps may display a black screen and crash after 10 seconds in v3.2.0. Please refer to the \"Black Screen Fix\" section below for more details.\r \nNew Features\r\nBlack Screen Fix\r\nThe Black Screen Fix is no longer applied automatically to prevent loading \"UIKit.framework\" before the app\u2019s main executable is opened, which could cause symbol binding issues. You can enable it in Long press app -> Settings -> enable Fix Black Screen\r \nApp Group Isolation\r\nYou can now isolate app groups for different containers, allowing multiple accounts (e.g., in SideStore) to be signed in within separate containers. You can find files inside app group in container folder -> LCAppGroup\r \nYou can enable this feature by: Long press app -> Settings -> (Container name) -> enable Isolate App Group\r\nFix 279\r \nOpen URL Automatically\r\nYou can now automatically open an URL in current app without being prompted.\r\nImplement 285 \r \nIgnore Error During dlopen\r\nThis fixes errors like \"dlsym(xxxx, xxxx)\" caused by app's initializers calling dlsym with a non-existing symbol\r \nFix issues like 124\r \nBetter App Signature Check\r\nThe team ID used in app signing is now considered when determining if an app needs re-signing. This allows apps to be re-signed if they are transferred between LiveContainers installed by different Apple IDs.\r \nJIT-Less Mode Diagnose Page & LiveContainer Help\r\nA new JIT-Less Mode Diagnose Page helps new users quickly identify configuration issues. Problematic items are highlighted in red for easy troubleshooting.\r \nYou can see this page in Settings -> JIT-Less Mode Diagnose.\r\nYou can see LiveContainer help in Apps -> ? Button\r \nBug Fixes & Compatibility\r\nSeparate App-Specific Settings from Info.plist\r\nApp-Specific Settings is now saved in a different file to prevent app from crashing due to reading it.\r \nFix 277\r \nHook dlsym(RTLD_MAIN_ONLY,xxx)\r\nRedirect this call to the app's main executable instead of LiveContainer's to prevent issues.\r \nFix 124 130 140 221 225\r \nDon't Link against UIKit.framework\r\n*This solution is provided by LiveContainer*\r\n\"UIKit.framework\" is now not linked by LiveContainer's main executable to prevent symbol binding issues. However this will prevent the black screen fix to be automatically applied.\r \nFix 277 272 200 139\r \nApp Hiding Without Device Password\r\nApp hiding now works even if the device doesn\u2019t have a password set.\r \nFix 281\r \n(Regression) Fix 2 Bugs in NSUserDefaultsHook in 3.1.0\r\nFix 276 291\r \nFix long press actions of last guest app remain\r\nFix 235\r \nFix Apps Unable to Open Their Own URL Schemes\r\nFix 44\r \nResolve Crash Loop with Blank \"Info.plist\"\r\nHandles cases where \"Info.plist\" is blank due to app corruption, which previously crashes LiveContainerSwiftUI.\r\nFix 293\r \nFix CallKit Unable to Initialize \r\nFix 258\r \nFix Crash when Patching Store\r\nThe cause of this issue is that LiveContainer cannot access App Group due to incorrect setup.",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.2.0/com.kdt.livecontainer_3.2.0.ipa",
++          "localizedDescription": "This version focuses on compatibility issues, bug fixes, and QOL changes.\r \n> [!Note]\r\nThis update introduces a change in how settings are stored. Downgrading after updating will result in the loss of all app-specific settings. Please remember to reinstall the second LiveContainer to prevent data conflict.\r\nAdditionally, some apps may display a black screen and crash after 10 seconds in v3.2.0. Please refer to the \"Black Screen Fix\" section below for more details.\r \nNew Features\r\nBlack Screen Fix\r\nThe Black Screen Fix is no longer applied automatically to prevent loading \"UIKit.framework\" before the app’s main executable is opened, which could cause symbol binding issues. You can enable it in Long press app -> Settings -> enable Fix Black Screen\r \nApp Group Isolation\r\nYou can now isolate app groups for different containers, allowing multiple accounts (e.g., in SideStore) to be signed in within separate containers. You can find files inside app group in container folder -> LCAppGroup\r \nYou can enable this feature by: Long press app -> Settings -> (Container name) -> enable Isolate App Group\r\nFix 279\r \nOpen URL Automatically\r\nYou can now automatically open an URL in current app without being prompted.\r\nImplement 285 \r \nIgnore Error During dlopen\r\nThis fixes errors like \"dlsym(xxxx, xxxx)\" caused by app's initializers calling dlsym with a non-existing symbol\r \nFix issues like 124\r \nBetter App Signature Check\r\nThe team ID used in app signing is now considered when determining if an app needs re-signing. This allows apps to be re-signed if they are transferred between LiveContainers installed by different Apple IDs.\r \nJIT-Less Mode Diagnose Page & LiveContainer Help\r\nA new JIT-Less Mode Diagnose Page helps new users quickly identify configuration issues. Problematic items are highlighted in red for easy troubleshooting.\r \nYou can see this page in Settings -> JIT-Less Mode Diagnose.\r\nYou can see LiveContainer help in Apps -> ? Button\r \nBug Fixes & Compatibility\r\nSeparate App-Specific Settings from Info.plist\r\nApp-Specific Settings is now saved in a different file to prevent app from crashing due to reading it.\r \nFix 277\r \nHook dlsym(RTLD_MAIN_ONLY,xxx)\r\nRedirect this call to the app's main executable instead of LiveContainer's to prevent issues.\r \nFix 124 130 140 221 225\r \nDon't Link against UIKit.framework\r\n*This solution is provided by LiveContainer*\r\n\"UIKit.framework\" is now not linked by LiveContainer's main executable to prevent symbol binding issues. However this will prevent the black screen fix to be automatically applied.\r \nFix 277 272 200 139\r \nApp Hiding Without Device Password\r\nApp hiding now works even if the device doesn’t have a password set.\r \nFix 281\r \n(Regression) Fix 2 Bugs in NSUserDefaultsHook in 3.1.0\r\nFix 276 291\r \nFix long press actions of last guest app remain\r\nFix 235\r \nFix Apps Unable to Open Their Own URL Schemes\r\nFix 44\r \nResolve Crash Loop with Blank \"Info.plist\"\r\nHandles cases where \"Info.plist\" is blank due to app corruption, which previously crashes LiveContainerSwiftUI.\r\nFix 293\r \nFix CallKit Unable to Initialize \r\nFix 258\r \nFix Crash when Patching Store\r\nThe cause of this issue is that LiveContainer cannot access App Group due to incorrect setup.",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.2.0/com.kdt.livecontainer_3.2.0.ipa",
+           "size": 2962233
+         },
+         {
+           "version": "3.1.0",
+           "date": "2024-12-16T07:00:00Z",
+-          "localizedDescription": "New Features\r\nNew Signer: ZSign\r\nZSign is now added as one of LiveContainer's signers.\r\n\u2022 ZSign has less format check comparing to AltSign, the signer used by SideStore/AltStore/LiveContainer, so it potentially signs apps then AltSign, solving issues like 222 and 134. \r\n\u2022 Its caching feature allows it to sign faster than AltSign.\r \nAltSign remains the default signer for competibility reasons. You can switch signer in Settings and app-specific settings for one specific app.\r \nRe-Sign Only on Expiration\r\nLiveContainer now keeps track of the date of expiration of each app's code signature and only signs when its signature is expired. So re-signing happens less frequent than before.\r \nAutomatic Tweak Re-Sign\r\nLiveContainer now keeps track of the tweaks you added and re-signs it if it is changed or its code signature expires, which makes tweak development with LiveContainer more convenient.\r \nImplement 175.\r \nMultiple Container Support\r\nYou can now create up to 3 containers for each app, so you can log in multiple accounts in different containers(data folders).\r \nKeychains are now semi-separated between app containers. Note that keychains will be removed if you delete a container in LiveContainer.\r \nkeychains created in older version will remain untouched so you can continue using your apps like before. To use this feature, clean up your keychain in LiveContainer settings.\r \nThis feature, along with the following fix of NSUserDefault leak impelements 218 176.\r \nLanguage Selection for Each App\r\nYou can now choose an language for an app in app-specific settings.\r \nImplement 171\r \nApp Preferences\r\nYou can now modify app preferences in LiveContainer like in iOS Settings. To change app preferences, go to app-specific settings -> (container name) -> Container Preferences\r \nImplement 252\r \nForce Orientation Lock\r\nThis option can be used to solve some game having stretched/mal-functioning UI when launched in portrait mode\r \nImplement 251\r \nJITLess Support for Multiple SideStores\r\nIf you use Multiple SideStores with SparseRestore, you can now export the tweaked SideStore IPA and install it manually to enable JITLess mode.\r \nImplement 219\r \nBug Fixes\r\n\u2022 NSUserDefault Leak & Random Signing out: NSUserDefault(app preferences) are now *almost* separated and properly placed in app's data folder. Solve 149 163 215\r\n\u2022 Game Controller Support: You can now use game controllers in LiveContainer\r\n\u2022 Hook \"-[VSSubscriptionRegistrationCenter setCurrentSubscription:]\": Solve 227\r\n\u2022 New file picker & local notification fix\r\n\u2022 App receiving LiveContainer's launch URL after launch: Solve 243\r\n",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.1.0/com.kdt.livecontainer_3.1.0.ipa",
++          "localizedDescription": "New Features\r\nNew Signer: ZSign\r\nZSign is now added as one of LiveContainer's signers.\r\n• ZSign has less format check comparing to AltSign, the signer used by SideStore/AltStore/LiveContainer, so it potentially signs apps then AltSign, solving issues like 222 and 134. \r\n• Its caching feature allows it to sign faster than AltSign.\r \nAltSign remains the default signer for competibility reasons. You can switch signer in Settings and app-specific settings for one specific app.\r \nRe-Sign Only on Expiration\r\nLiveContainer now keeps track of the date of expiration of each app's code signature and only signs when its signature is expired. So re-signing happens less frequent than before.\r \nAutomatic Tweak Re-Sign\r\nLiveContainer now keeps track of the tweaks you added and re-signs it if it is changed or its code signature expires, which makes tweak development with LiveContainer more convenient.\r \nImplement 175.\r \nMultiple Container Support\r\nYou can now create up to 3 containers for each app, so you can log in multiple accounts in different containers(data folders).\r \nKeychains are now semi-separated between app containers. Note that keychains will be removed if you delete a container in LiveContainer.\r \nkeychains created in older version will remain untouched so you can continue using your apps like before. To use this feature, clean up your keychain in LiveContainer settings.\r \nThis feature, along with the following fix of NSUserDefault leak impelements 218 176.\r \nLanguage Selection for Each App\r\nYou can now choose an language for an app in app-specific settings.\r \nImplement 171\r \nApp Preferences\r\nYou can now modify app preferences in LiveContainer like in iOS Settings. To change app preferences, go to app-specific settings -> (container name) -> Container Preferences\r \nImplement 252\r \nForce Orientation Lock\r\nThis option can be used to solve some game having stretched/mal-functioning UI when launched in portrait mode\r \nImplement 251\r \nJITLess Support for Multiple SideStores\r\nIf you use Multiple SideStores with SparseRestore, you can now export the tweaked SideStore IPA and install it manually to enable JITLess mode.\r \nImplement 219\r \nBug Fixes\r\n• NSUserDefault Leak & Random Signing out: NSUserDefault(app preferences) are now *almost* separated and properly placed in app's data folder. Solve 149 163 215\r\n• Game Controller Support: You can now use game controllers in LiveContainer\r\n• Hook \"-[VSSubscriptionRegistrationCenter setCurrentSubscription:]\": Solve 227\r\n• New file picker & local notification fix\r\n• App receiving LiveContainer's launch URL after launch: Solve 243\r\n",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.1.0/com.kdt.livecontainer_3.1.0.ipa",
+           "size": 2899038
+         },
+         {
+           "version": "3.0.0",
+           "date": "2024-12-16T07:00:00Z",
+-          "localizedDescription": "Features\r\niOS 18.2+ Support\r \nSwiftUI rewrite (153)\r\nLiveContainer now has a AltStore-like UI. \r\n\u2022 Main page is colorful now (192) by @slds1 \r\n\u2022 SideJITServer/JITStreamer 2.0 support\r\n\u2022 AltStore support\r\n\u2022 New JITLess mode that patch your store, so no jitless renew is required\r\n\u2022 Locking(164) apps by @fkunn1326 & hiding apps\r \nMultiple LiveContainer (153)\r\nNow you can install 2 LiveContainers to run 2 apps at the same time. App and their data, Keychains and most preferences can be shared between these two. If user open an app via URL Scheme or from My Apps screen, the LiveContainer that last ran that app will be switched to.\r \nBetter Open in App Support (153)\r\nIt turns out that some apps don't rely on URL Schemes and use Universal Links instead. In this update, the web page's \"apple-app-site-association\" will be checked and LiveContainer will launch app based on it.\r \nLocalization (153)\r\nLocalization is now supported. You can add a language in LiveContainerSwiftUI project and add your translation in \"Localizable.xcstrings\", then submit your translation as PR. We may consider adding something like a Crowdin page if it\u2019s large enough (?)\r \nDedicated AltStore/SideStore source (156)\r \nFixes\r\niOS file picker issue (153): 68, 123, 142\r \nDuplicated Flutter-based app bundle name (153): 112\r\n",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.0.0/com.kdt.livecontainer_3.0.0.ipa",
++          "localizedDescription": "Features\r\niOS 18.2+ Support\r \nSwiftUI rewrite (153)\r\nLiveContainer now has a AltStore-like UI. \r\n• Main page is colorful now (192) by @slds1 \r\n• SideJITServer/JITStreamer 2.0 support\r\n• AltStore support\r\n• New JITLess mode that patch your store, so no jitless renew is required\r\n• Locking(164) apps by @fkunn1326 & hiding apps\r \nMultiple LiveContainer (153)\r\nNow you can install 2 LiveContainers to run 2 apps at the same time. App and their data, Keychains and most preferences can be shared between these two. If user open an app via URL Scheme or from My Apps screen, the LiveContainer that last ran that app will be switched to.\r \nBetter Open in App Support (153)\r\nIt turns out that some apps don't rely on URL Schemes and use Universal Links instead. In this update, the web page's \"apple-app-site-association\" will be checked and LiveContainer will launch app based on it.\r \nLocalization (153)\r\nLocalization is now supported. You can add a language in LiveContainerSwiftUI project and add your translation in \"Localizable.xcstrings\", then submit your translation as PR. We may consider adding something like a Crowdin page if it’s large enough (?)\r \nDedicated AltStore/SideStore source (156)\r \nFixes\r\niOS file picker issue (153): 68, 123, 142\r \nDuplicated Flutter-based app bundle name (153): 112\r\n",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.0.0/com.kdt.livecontainer_3.0.0.ipa",
+           "size": 905495
+         },
+         {
+           "version": "2.1.2",
+           "date": "2024-08-15T07:00:00Z",
+-          "localizedDescription": "Feature: AltStore support\r\n(untested)\r \nBug fixes\r\n\u2022 JIT-less setup may fail to find the signing certificate. This is worked around by re-adding the glob keychain group entitlement. (not guaranteed to work, as I couldn\u2019t reproduce the issue in the first place)\r\n\u2022 Switches in settings not working. Apparently using the private Preference framework causing changes to be saved to the wrong preference file.\r\n\u2022 Some apps may get stuck on a black screen caused by an unknown deadlock. This is worked around by pre-initializing \"UIScreen\".\r\n\u2022 Some apps may fail to create temporary files. This is fixed by redirecting guest app\u2019s temporary directory to that of LiveContainer using symlink instead of creating its own. (thanks @hugeBlack for hinting me the issue)",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/2.1.2/com.kdt.livecontainer_2.1.2.ipa",
++          "localizedDescription": "Feature: AltStore support\r\n(untested)\r \nBug fixes\r\n• JIT-less setup may fail to find the signing certificate. This is worked around by re-adding the glob keychain group entitlement. (not guaranteed to work, as I couldn’t reproduce the issue in the first place)\r\n• Switches in settings not working. Apparently using the private Preference framework causing changes to be saved to the wrong preference file.\r\n• Some apps may get stuck on a black screen caused by an unknown deadlock. This is worked around by pre-initializing \"UIScreen\".\r\n• Some apps may fail to create temporary files. This is fixed by redirecting guest app’s temporary directory to that of LiveContainer using symlink instead of creating its own. (thanks @hugeBlack for hinting me the issue)",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/2.1.2/com.kdt.livecontainer_2.1.2.ipa",
+           "size": 194586
+         }
+       ]
+@@ -165,121 +165,121 @@
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2024-08-15T08:24:55Z",
+       "identifier": "release-2.1.2",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "2.1.2 - LiveContainer  15/08/24",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/2.1.2"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/2.1.2"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2024-12-16T11:15:27Z",
+       "identifier": "release-3.0.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.0.0 - LiveContainer  16/12/24",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.0.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.0.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2024-12-16T12:38:30Z",
+       "identifier": "release-3.1.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.1.0 - LiveContainer  16/12/24",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.1.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.1.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-01-15T02:53:35Z",
+       "identifier": "release-3.2.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.2.0 - LiveContainer  15/01/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.2.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.2.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-03-14T04:28:26Z",
+       "identifier": "release-3.3.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.3.0 - LiveContainer  14/03/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.3.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.3.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-03-16T11:00:44Z",
+       "identifier": "release-3.3.1",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.3.1 - LiveContainer  16/03/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.3.1"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.3.1"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-04-20T10:41:31Z",
+       "identifier": "release-3.4.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.4.0 - LiveContainer  20/04/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.4.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.4.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-06-15T14:26:24Z",
+       "identifier": "release-3.5.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.5.0 - LiveContainer  15/06/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.5.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.5.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-06-16T06:26:06Z",
+       "identifier": "release-3.5.1",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.5.1 - LiveContainer  16/06/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.5.1"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.5.1"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-08-01T07:55:01Z",
+       "identifier": "release-3.6.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.6.0 - LiveContainer  01/08/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+       "caption": "Update of LiveContainer just got released!",
+       "date": "2025-08-19T04:15:32Z",
+       "identifier": "release-3.6.1",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+       "title": "3.6.1 - LiveContainer  19/08/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.1"
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.1"
+     }
+   ]
+-}
+\ No newline at end of file
++}
+diff --git a/.github/apps_nightly.json b/.github/apps_nightly.json
+index 3dac8ac..66a0c4b 100644
+--- a/.github/apps_nightly.json
++++ b/.github/apps_nightly.json
+@@ -1,30 +1,30 @@
+ {
+-  "name": "LiveContainer (nightly)",
++  "name": "LiveContainerPlus + SideStorePlus",
+   "identifier": "com.livecontainer.source.nightly",
+-  "website": "https://github.com/LiveContainer/LiveContainer",
+-  "subtitle": "LiveContainer (nightly) official AltStore Source.",
+-  "description": "This is the official AltStore Source for LiveContainer (nightly).\n\n Run iOS apps without actually installing them!",
++  "website": "https://github.com/sharklatan/LiveContainerPlus",
++  "subtitle": "LiveContainerPlus update source.",
++  "description": "Updates for the LiveContainerPlus and SideStorePlus combined build.",
+   "tintColor": "#0784FC",
+-  "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+-  "headerURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/header.png",
++  "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
++  "headerURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/header.png",
+   "apps": [
+     {
+       "beta": false,
+-      "name": "LiveContainer (nightly)",
++      "name": "LiveContainerPlus + SideStorePlus",
+       "bundleIdentifier": "com.kdt.livecontainer",
+       "developerName": "LiveContainer Team",
+       "subtitle": "Run iOS apps without actually installing them!",
+       "version": "3.4.50",
+       "versionDate": "2025-04-26",
+-      "versionDescription": "This is a nightly release [created automatically with GitHub Actions workflow](https://github.com/LiveContainer/LiveContainer/actions/runs/14679205373/attempts/1).",
+-      "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer.ipa",
++      "versionDescription": "This is a nightly release [created automatically with GitHub Actions workflow](https://github.com/sharklatan/LiveContainerPlus/actions/runs/14679205373/attempts/1).",
++      "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/LiveContainer.ipa",
+       "localizedDescription": "Run iOS apps without actually installing them!",
+-      "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
++      "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
+       "tintColor": "#0784FC",
+       "category": "utilities",
+       "size": 2785962,
+       "screenshotURLs": [
+-        "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/1.png"
++        "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/1.png"
+       ],
+       "appPermissions": {
+         "entitlements": [
+@@ -82,8 +82,8 @@
+         {
+           "version": "3.4.50",
+           "date": "2025-04-26T07:00:00Z",
+-          "localizedDescription": "This is a nightly release [created automatically with GitHub Actions workflow](https://github.com/LiveContainer/LiveContainer/actions/runs/14679205373/attempts/1).",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer.ipa",
++          "localizedDescription": "This is a nightly release [created automatically with GitHub Actions workflow](https://github.com/sharklatan/LiveContainerPlus/actions/runs/14679205373/attempts/1).",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/LiveContainer.ipa",
+           "size": 2785962
+         }
+       ]
+diff --git a/.github/apps_ss_lc.json b/.github/apps_ss_lc.json
+index 94a4ce5..ec6a71a 100644
+--- a/.github/apps_ss_lc.json
++++ b/.github/apps_ss_lc.json
+@@ -1,30 +1,30 @@
+ {
+-  "name": "LiveContainer + SideStore",
++  "name": "LiveContainerPlus + SideStorePlus",
+   "identifier": "com.livecontainer.source",
+-  "website": "https://github.com/LiveContainer/LiveContainer",
+-  "subtitle": "LiveContainer official AltStore Source.",
+-  "description": "This is the official AltStore Source for LiveContainer.\n\n Run iOS apps without actually installing them!",
++  "website": "https://github.com/sharklatan/LiveContainerPlus",
++  "subtitle": "LiveContainerPlus update source.",
++  "description": "Updates for the LiveContainerPlus and SideStorePlus combined build.",
+   "tintColor": "#0784FC",
+-  "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
+-  "headerURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/header.png",
++  "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
++  "headerURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/header.png",
+   "apps": [
+     {
+       "beta": false,
+-      "name": "LiveContainer + SideStore",
++      "name": "LiveContainer+",
+       "bundleIdentifier": "com.kdt.livecontainer",
+-      "developerName": "LiveContainer Team",
++      "developerName": "SharkLatan",
+       "subtitle": "Run iOS apps without actually installing them!",
+       "version": "3.6.1",
+       "versionDate": "2025-08-19",
+-      "versionDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0).\r \n\u2022 Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n\u2022 Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n\u2022 Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n\u2022 Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n\u2022 Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n\u2022 Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n\u2022 On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n\u2022 The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n\u2022 Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n\u2022 Added Korean translation, contributed by @Dr-Sauce.  ",
+-      "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.1/LiveContainer.ipa",
+-      "localizedDescription": "Run iOS apps without actually installing them!",
+-      "iconURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/AppIcon1024.png",
++      "versionDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0).\r \n• Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n• Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n• Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n• Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n• Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n• Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n• On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n• The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n• Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n• Added Korean translation, contributed by @Dr-Sauce.  ",
++      "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.1/LiveContainer.ipa",
++      "localizedDescription": "LiveContainerPlus integra las últimas correcciones de LiveContainer Oficial ([6378482](https://github.com/sharklatan/LiveContainerPlus/commit/6378482)) con algunas mejoras:\n\n• SideStorePlus integrado: firma e instalación sin PC\n• Runtime de tweaks: carpetas de tweaks por app, sin jailbreak\n• Importador .deb y extractor de tweaks desde apps\n• Actualizaciones servidas desde este repositorio (fuente Plus)\n\nHecho con ❤️ por Sharklatan.com",
++      "iconURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/AppIcon1024.png",
+       "tintColor": "#0784FC",
+       "category": "utilities",
+       "size": 4232092,
+       "screenshotURLs": [
+-        "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/1.png"
++        "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/1.png"
+       ],
+       "appPermissions": {
+         "entitlements": [
+@@ -82,15 +82,15 @@
+         {
+           "version": "3.6.1",
+           "date": "2025-08-19T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0).\r \n\u2022 Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n\u2022 Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n\u2022 Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n\u2022 Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n\u2022 Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n\u2022 Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n\u2022 On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n\u2022 The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n\u2022 Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n\u2022 Added Korean translation, contributed by @Dr-Sauce.  ",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.1/LiveContainer+SideStore.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0).\r \n• Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n• Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n• Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n• Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n• Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n• Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n• On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n• The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n• Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n• Added Korean translation, contributed by @Dr-Sauce.  ",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.1/LiveContainer+SideStore.ipa",
+           "size": 4232092
+         },
+         {
+           "version": "3.6.0",
+           "date": "2025-08-01T07:00:00Z",
+-          "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A\u2013Z, Z\u2013A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe\u2019ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app\u2019s container.\r \nLanguage Switching\r\nWe\u2019ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer\u2019s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn\u2019t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n\u2022 Traditional Chinese \u2014 Jack Black  \r\n\u2022 Italian \u2014 @Checkm8ra1n  \r\n\u2022 Turkish \u2014 @sekertr  \r\n\u2022 Vietnamese \u2014 @khanhduytran0  \r\n\u2022 Portuguese \u2014 @DaniTrox  \r\n\u2022 Arabic \u2014 dlshad2  \r\n\u2022 French \u2014 @p-sage  \r\n\u2022 German \u2014 @BeityBytes  \r\n\u2022 Japanese \u2014 @naolad  \r\n\u2022 Swedish \u2014 @se2crid",
+-          "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.0/LiveContainer+SideStore.ipa",
++          "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A–Z, Z–A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe’ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app’s container.\r \nLanguage Switching\r\nWe’ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer’s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn’t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n• Traditional Chinese — Jack Black  \r\n• Italian — @Checkm8ra1n  \r\n• Turkish — @sekertr  \r\n• Vietnamese — @khanhduytran0  \r\n• Portuguese — @DaniTrox  \r\n• Arabic — dlshad2  \r\n• French — @p-sage  \r\n• German — @BeityBytes  \r\n• Japanese — @naolad  \r\n• Swedish — @se2crid",
++          "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.0/LiveContainer+SideStore.ipa",
+           "size": 4223004
+         }
+       ],
+@@ -101,8 +101,8 @@
+             {
+               "version": "3.6.63",
+               "date": "2026-02-10T14:10:47Z",
+-              "localizedDescription": "Commit: [5d22b1898269e2fb46a5c8867f2a334255e6685f](https://github.com/LiveContainer/LiveContainer/commit/5d22b1898269e2fb46a5c8867f2a334255e6685f)\nMessage: Implement 730\n\nThis is a nightly release [created automatically with GitHub Actions workflow](https://github.com/LiveContainer/LiveContainer/actions/runs/21868131133/attempts/1).",
+-              "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer%2BSideStore.ipa",
++              "localizedDescription": "Commit: [5d22b1898269e2fb46a5c8867f2a334255e6685f](https://github.com/sharklatan/LiveContainerPlus/commit/5d22b1898269e2fb46a5c8867f2a334255e6685f)\nMessage: Implement 730\n\nThis is a nightly release [created automatically with GitHub Actions workflow](https://github.com/sharklatan/LiveContainerPlus/actions/runs/21868131133/attempts/1).",
++              "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/LiveContainer%2BSideStore.ipa",
+               "size": 36596986
+             }
+           ]
+@@ -113,15 +113,15 @@
+             {
+               "version": "3.6.1",
+               "date": "2025-08-19T07:00:00Z",
+-              "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0).\r \n\u2022 Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n\u2022 Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n\u2022 Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n\u2022 Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n\u2022 Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n\u2022 Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n\u2022 On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n\u2022 The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n\u2022 Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n\u2022 Added Korean translation, contributed by @Dr-Sauce.  ",
+-              "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.1/LiveContainer+SideStore.ipa",
++              "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> This a minor release that solves the following issues in version 3.6.0 and adds the following features. For more information, please see [3.6.0 release note](https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0).\r \n• Fixed an issue where symbol offset caches were not reset after an iOS update, causing crashes. Fixes 765 757 760  \r\n• Fixed a bug where window controls could appear behind the status bar if the app was terminated while in full-screen mode with the dock hidden. Fixes 742  \r\n• Fixed an issue preventing the built-in SideStore from deactivating apps. Fixes 725  \r\n• Fixed a problem where LiveContainer failed to locate certain symbols in dyld on iPad 7 running iOS 18.6. Fixes 746  \r\n• Fixed a crash that could occur when LiveContainer attempted to check if another instance of LiveContainer was running. Fixes 751  \r\n• Fixed an issue where LiveContainer tries to open private app in another LiveContainer if an app is running in the primary LiveContainer.\r \nNew Features\r\n• On iPad, LiveContainer will now only open a new window in full-screen mode if LiveContainer itself is already in full-screen mode.  \r\n• The \"Fix File Picker and Local Notifications\" option has been split into three separate options: Fix File Picker, Fix Local Notifications, and Use LiveContainer's Bundle ID. Implements 739  \r \nLocalization\r\n• Updated translations: Arabic, Japanese, Polish, and Brazilian Portuguese.  \r\n• Added Korean translation, contributed by @Dr-Sauce.  ",
++              "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.1/LiveContainer+SideStore.ipa",
+               "size": 4232092
+             },
+             {
+               "version": "3.6.0",
+               "date": "2025-08-01T07:00:00Z",
+-              "localizedDescription": "\u26a0\ufe0fThis version \u26a0\ufe0fREQUIRES\u26a0\ufe0f SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A\u2013Z, Z\u2013A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe\u2019ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app\u2019s container.\r \nLanguage Switching\r\nWe\u2019ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer\u2019s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn\u2019t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n\u2022 Traditional Chinese \u2014 Jack Black  \r\n\u2022 Italian \u2014 @Checkm8ra1n  \r\n\u2022 Turkish \u2014 @sekertr  \r\n\u2022 Vietnamese \u2014 @khanhduytran0  \r\n\u2022 Portuguese \u2014 @DaniTrox  \r\n\u2022 Arabic \u2014 dlshad2  \r\n\u2022 French \u2014 @p-sage  \r\n\u2022 German \u2014 @BeityBytes  \r\n\u2022 Japanese \u2014 @naolad  \r\n\u2022 Swedish \u2014 @se2crid",
+-              "downloadURL": "https://github.com/LiveContainer/LiveContainer/releases/download/3.6.0/LiveContainer+SideStore.ipa",
++              "localizedDescription": "⚠️This version ⚠️REQUIRES⚠️ SideStore 0.6.2+ / AltStore 2.2.1+ to install.\r\n>[!Note]\r\n> Yes, as heralded in the 3.5.0 release, and due to the removal of Store patching, SideStore 0.6.2+ / AltStore 2.2.1+ is required to install this version of LiveContainer. You can use \"Import/Refresh Certificate from AltStore/SideStore\" button to setup JIT-Less mode.\r \nThis version of LiveContainer focuses on quality-of-life improvements, new features such as app sorting and enhanced multitasking, as well as various bug fixes.\r \nNew Features\r \nNew Icon\r\n1. LiveContainer/LiveContainer2 now has a new HD icon and supports dark and tinted modes. By @m1337v.\r \nMultitasking\r\n1. A dock has been added for multitasking mode. The dock can be hidden by dragging it to the edge of the screen, and collapsed by tapping the collapse button. You can also resize the dock in the settings. By @boa-z.\r\n2. In windowed multitasking mode, you can now maximize or minimize windows using buttons on the new window bar. By @boa-z.\r\n3. When maximized, the window will occupy the safe area. Additionally, if the dock is collapsed, the entire window bar will be hidden, allowing the app to take up the full screen.\r\n4. You can now place the window bar at the bottom of the window.\r\n5. Windows will now automatically resize when the device is rotated.\r\n6. You can now choose whether to automatically exit Picture-in-Picture (PiP) mode when returning to LiveContainer. This option is available in the LiveContainer settings.\r \nApp Management\r\n1. You can now double-tap an app to quickly open its settings. By @m1337v.\r\n2. Apps can now be sorted by name (A–Z, Z–A), last opened date, installation date, or a custom order, allowing you to arrange them however you like. By @boa-z and @m1337v.\r\n3. You can now view an app's installation date and last launch date in its settings.\r \n[EXPERIMENTAL] Built-in SideStore\r\nThis experimental feature combines both LiveContainer and SideStore into a single app, saving one app slot for other standalone apps. You can try it out by downloading \"LiveContainer+SideStore.ipa\". Currently, SideStore itself, the refresh shortcut, and the widget are functional. See here for all changes made to original SideStore https://github.com/hugeBlack/SideStore/tree/LiveContainerSupport\r \n> [!Note]\r\n> LiveProcess is required to use the refresh shortcut.\r\n> It has been reported that the built-in SideStore cannot determine the device UDID if the standalone SideStore is running in the background. If you encounter this issue, please terminate the standalone SideStore.\r \nImprovements\r \nApp Switching Between LiveContainer/LiveContainer2/LiveProcess\r\nWe’ve implemented a new method to directly check whether LiveContainer or LiveContainer2 is running, enabling more accurate detection of running apps. In this version, LiveContainer will automatically switch to a running app or launch an app using an idle LiveContainer.\r \nUserDefaults/Preferences\r\nWe've adopted a new UserDefaults/Preferences hook that is more efficient and capable of redirecting more preference reads/writes to the app’s container.\r \nLanguage Switching\r\nWe’ve introduced a new language switching mechanism that now also applies to LiveProcess without affecting LiveContainer’s own language settings.\r \nBug Fixes\r\n1. Fixed an issue where some apps displayed a black screen in versions 3.5.0/3.5.1. Fixes 543, 594.\r\n2. Fixed an issue where some apps bypassed \"SecItem*\" hooks using \"dlsym\". Fix 339.\r\n3. Fixed issues with signing and patching apps when the app's main executable header was nearly full, by skipping certain patches. Fixes 606, 608.\r\n4. Fixed physical keyboard input not working in multitasking mode. Fix 524.\r\n5. Fixed a crash caused by receiving malformed OCSP responses. Fix 617.\r\n6. Fixed a crash caused by signals being converted to SIGKILL when TPRO switched to read-only mode. TPRO is now switched to read-only only after overwriting the main executable path. Fixes 310, 519.\r\n7. Fixed an issue where some apps couldn’t store UserDefaults by implementing a new UserDefaults hook. Fix 633.\r\n8. Fixed a crash in some apps due to symbol name conflicts with system symbols on iOS 26, by preloading affected libraries. Fix 667.\r\n9. We adopted a new method to mitigate an issue where some apps were being killed in the background with code 0xdead10cc.\r \nRemoved Features\r\n1. Store patching: This has been removed. Please use the \"Import Certificate from SideStore/AltStore\" button instead.\r\n2. Fix black screen: This is no longer needed, as the underlying issue has been resolved.\r\n3. Retrieve data from LiveProcess: This feature has been removed since we can now accurately detect whether LiveProcess is running.\r \n\r\nCredits\r\nThanks @CelloSerenity @a1exsDev @bachig26 for fixing typo/building script/repo files.\r \nSpecial thanks to the following contributors for continuing to update translations:\r\n• Traditional Chinese — Jack Black  \r\n• Italian — @Checkm8ra1n  \r\n• Turkish — @sekertr  \r\n• Vietnamese — @khanhduytran0  \r\n• Portuguese — @DaniTrox  \r\n• Arabic — dlshad2  \r\n• French — @p-sage  \r\n• German — @BeityBytes  \r\n• Japanese — @naolad  \r\n• Swedish — @se2crid",
++              "downloadURL": "https://github.com/sharklatan/LiveContainerPlus/releases/download/3.6.0/LiveContainer+SideStore.ipa",
+               "size": 4223004
+             }
+           ]
+@@ -132,25 +132,25 @@
+   "news": [
+     {
+       "appID": "com.kdt.livecontainer",
+-      "caption": "Update of LiveContainer just got released!",
++      "caption": "A new LiveContainerPlus build is available.",
+       "date": "2025-08-01T07:55:01Z",
+       "identifier": "release-3.6.0",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+-      "title": "3.6.0 - LiveContainer  01/08/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.0"
++      "title": "LiveContainerPlus 3.6.0 - LiveContainer  01/08/25",
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.0"
+     },
+     {
+       "appID": "com.kdt.livecontainer",
+-      "caption": "Update of LiveContainer just got released!",
++      "caption": "A new LiveContainerPlus build is available.",
+       "date": "2025-08-19T04:15:32Z",
+       "identifier": "release-3.6.1",
+-      "imageURL": "https://raw.githubusercontent.com/LiveContainer/LiveContainer/main/screenshots/release.png",
++      "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
+       "notify": true,
+       "tintColor": "#0784FC",
+-      "title": "3.6.1 - LiveContainer  19/08/25",
+-      "url": "https://github.com/LiveContainer/LiveContainer/releases/tag/3.6.1"
++      "title": "LiveContainerPlus 3.6.1 - LiveContainer  19/08/25",
++      "url": "https://github.com/sharklatan/LiveContainerPlus/releases/tag/3.6.1"
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/screenshots/plus-release.png b/screenshots/plus-release.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbf69b6ab16b9c27e2fff93d06abeacbffa99778
+GIT binary patch
+literal 59435
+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%0A0sz{^u0CJO+
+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
+
+literal 0
+HcmV?d00001
+
+-- 
+2.34.1
+
