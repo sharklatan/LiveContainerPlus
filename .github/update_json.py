@@ -117,13 +117,13 @@ def update_json_file_release(repo_url, json_file, latest_release):
     date_string = date_obj.strftime("%d/%m/%y")
     news_entry = {
         "appID": "com.kdt.livecontainer",
-        "caption": f"Update of LiveContainer just got released!",
+        "caption": "A new LiveContainerPlus build is available.",
         "date": latest_release["published_at"],
         "identifier": news_identifier,
-        "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+        "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
         "notify": True,
         "tintColor": "#0784FC",
-        "title": f"{full_version} - LiveContainer  {date_string}",
+        "title": f"LiveContainerPlus {full_version} - {date_string}",
         "url": f"https://github.com/{repo_url}/releases/tag/{tag}"
     }
 
@@ -222,25 +222,58 @@ This is a nightly release [created automatically with GitHub Actions workflow]({
         print(f"Error writing to JSON file: {e}")
         raise
 
-SS_LC_TITLE = "LiveContainer + SideStore Plus"
+SS_LC_TITLE = "LiveContainerPlus + SideStorePlus"
 
+# SharkLatan Plus identity shown in the source feed (apps_ss_lc.json).
+# The commit in the intro is dynamic: it comes from the build environment
+# (commit_sha / commit_msg / NIGHTLY_LINK) on every published build.
+PLUS_FEATURES = [
+    "SideStorePlus integrado: firma e instalación sin PC",
+    "Runtime de tweaks: carpetas de tweaks por app, sin jailbreak",
+    "Importador .deb y extractor de tweaks desde apps",
+    "Actualizaciones servidas desde este repositorio (fuente Plus)",
+]
 
-def apply_ss_lc_branding(data, repo_url, release):
+def plus_intro(repo_url, commit_sha):
+    if commit_sha:
+        return (f"LiveContainerPlus integra las últimas correcciones de LiveContainer Oficial "
+                f"([{commit_sha}](https://github.com/{repo_url}/commit/{commit_sha})) con algunas mejoras:")
+    return "LiveContainerPlus integra las últimas correcciones de LiveContainer Oficial con algunas mejoras:"
+
+def plus_description(repo_url, commit_sha="", commit_msg="", nightly_link=""):
+    lines = [plus_intro(repo_url, commit_sha)]
+    if commit_msg:
+        lines.append(f"Último cambio: {commit_msg}")
+    lines.append("")
+    lines += [f"• {feature}" for feature in PLUS_FEATURES]
+    lines.append("")
+    lines.append("Hecho con ❤️ por Sharklatan.com")
+    if nightly_link:
+        lines.append("")
+        lines.append(f"Esta es una compilación nocturna [creada automáticamente con GitHub Actions]({nightly_link}).")
+    return "\n".join(lines)
+
+def apply_ss_lc_branding(data, repo_url, release, commit_sha="", commit_msg="", nightly_link=""):
     data.update({
         "name": SS_LC_TITLE,
         "website": f"https://github.com/{repo_url}",
-        "subtitle": "Sharklatan Plus update source.",
-        "description": "Updates for the Sharklatan LiveContainer and SideStore Plus combined build."
+        "subtitle": "LiveContainerPlus: LiveContainer oficial + SideStorePlus y mejoras Plus.",
+        "description": "Actualizaciones de LiveContainerPlus desde el repositorio de SharkLatan: compilación combinada con SideStorePlus y la capa Plus."
     })
     app = data["apps"][0]
-    app["name"] = SS_LC_TITLE
+    app["name"] = "LiveContainer+"
+    app["bundleIdentifier"] = "com.kdt.livecontainer"
+    app["developerName"] = "SharkLatan"
+    app["localizedDescription"] = plus_description(repo_url, commit_sha)
+    if "subtitle" in app:
+        app["subtitle"] = "LiveContainer oficial con SideStorePlus integrado y mejoras Plus."
     tag = release["tag_name"]
     data["news"] = [{
         "appID": "com.kdt.livecontainer",
-        "caption": "A new Sharklatan Plus combined build is available.",
+        "caption": "A new SharkLatan Plus build is available.",
         "date": release["published_at"],
         "identifier": f"sharklatan-plus-{tag}-{release['id']}",
-        "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+        "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
         "notify": True,
         "tintColor": "#0784FC",
         "title": SS_LC_TITLE,
@@ -258,7 +291,9 @@ def update_json_file_release_ss_lc(repo_url, json_file, latest_release, is_night
 
     data = load_source_json(repo_url, "apps_ss_lc.json", json_file)
 
-    app = apply_ss_lc_branding(data, repo_url, latest_release)
+    commit_sha = os.environ.get("commit_sha", "")[:7]
+    commit_msg = os.environ.get("commit_msg", "").strip()
+    app = apply_ss_lc_branding(data, repo_url, latest_release, commit_sha, commit_msg, os.environ.get("NIGHTLY_LINK", ""))
 
     with open("LiveContainer/Info.plist", 'rb') as infile:
         info_plist = plistlib.load(infile)
@@ -272,10 +307,7 @@ def update_json_file_release_ss_lc(repo_url, json_file, latest_release, is_night
     commit_sha = os.environ.get("commit_sha", "")[:7]
     commit_msg = os.environ.get("commit_msg", "").strip()
 
-    description = f"""\
-Nightly build from [{commit_sha}](https://github.com/{repo_url}/commit/{commit_sha}):\
- {commit_msg}
-    """
+    description = plus_description(repo_url, commit_sha, commit_msg, os.environ.get("NIGHTLY_LINK", ""))
     assets = latest_release.get("assets", [])
     download_url = None
     size = None
@@ -325,13 +357,13 @@ Nightly build from [{commit_sha}](https://github.com/{repo_url}/commit/{commit_s
         date_string = date_obj.strftime("%d/%m/%y")
         news_entry = {
             "appID": "com.kdt.livecontainer",
-            "caption": f"Update of LiveContainer just got released!",
+            "caption": "A new LiveContainerPlus build is available.",
             "date": latest_release["published_at"],
             "identifier": news_identifier,
-            "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/release.png",
+            "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
             "notify": True,
             "tintColor": "#0784FC",
-            "title": f"{full_version} - LiveContainer  {date_string}",
+            "title": f"LiveContainerPlus {full_version} - {date_string}",
             "url": f"https://github.com/{repo_url}/releases/tag/{tag}"
         }
 
@@ -349,7 +381,10 @@ Nightly build from [{commit_sha}](https://github.com/{repo_url}/commit/{commit_s
         })
         channels = app['releaseChannels']
         for channel in channels:
-            channel['releases'] = [version_entry] if channel['track'] == 'nightly' else []
+            if channel['track'] == 'nightly':
+                channel['releases'] = [version_entry]
+            elif not channel.get('releases'):
+                channel['releases'] = app.get('versions', [])
     try:
         with open(json_file, "w") as file:
             json.dump(data, file, indent=2)
