@@ -1,0 +1,88 @@
+From 0cda54199098bc80ee606b6c4e3861ada233bb9b Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 12:04:51 -0600
+Subject: [PATCH] Add Plus branding: version label, About links and footer
+
+---
+ LiveContainerSwiftUI/Utilities/LCUtils.m      |  3 +-
+ .../Views/Settings/LCSettingsView.swift       | 37 +++++++++++++++++++
+ 2 files changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
+index c1aaaf0..5caa067 100644
+--- a/LiveContainerSwiftUI/Utilities/LCUtils.m
++++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
+@@ -403,9 +403,10 @@
+ }
+ 
+ + (NSString *)getVersionInfo {
+-    return [NSString stringWithFormat:@"Version %@-%@",
++    NSString *result = [NSString stringWithFormat:@"Version %@-%@",
+             NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"],
+             NSBundle.mainBundle.infoDictionary[@"LCVersionInfo"]];
++    return [result stringByReplacingOccurrencesOfString:@"-Release" withString:@"-Plus"];
+ }
+ 
+ + (NSData*)bookmarkForURL:(NSURL*) url {
+diff --git a/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift b/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
+index e0d5ee7..a8b2951 100644
+--- a/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
++++ b/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
+@@ -307,10 +307,35 @@ struct LCSettingsView: View {
+                 } footer: {
+                     Text("lc.settings.warning".loc)
+                 }
++
++                Section {
++                    HStack {
++                        Image("Twitter")
++                        Button("@SharkLatan") {
++                            openTwitterPlus()
++                        }
++                    }
++                    HStack {
++                        Image(systemName: "play.rectangle.fill")
++                        Button("SharkLatan") {
++                            openYouTubeShark()
++                        }
++                    }
++                    HStack {
++                        Image(systemName: "globe")
++                        Button("SharkLatan.com") {
++                            openSharkWebsite()
++                        }
++                    }
++                } header: {
++                    Text("Plus")
++                }
+                 
+                 VStack{
+                     Text(LCUtils.getVersionInfo())
+                         .foregroundStyle(.gray)
++                    Text("Hecho con ❤️ por SharkLatan.com")
++                        .foregroundStyle(.gray)
+                         .onTapGesture(count: 5) {
+                             sharedModel.developerMode = true
+                         }
+@@ -471,6 +496,18 @@ struct LCSettingsView: View {
+         UIApplication.shared.open(URL(string: "https://twitter.com/khanhduytran0")!)
+     }
+ 
++    func openTwitterPlus() {
++        UIApplication.shared.open(URL(string: "https://x.com/sharklatan")!)
++    }
++
++    func openYouTubeShark() {
++        UIApplication.shared.open(URL(string: "https://www.youtube.com/@SharkLatan")!)
++    }
++
++    func openSharkWebsite() {
++        UIApplication.shared.open(URL(string: "https://sharklatan.com")!)
++    }
++
+     func clearNotifications() {
+         let notificationCenter = UNUserNotificationCenter.current()
+         notificationCenter.removeAllDeliveredNotifications()
+-- 
+2.34.1
+
