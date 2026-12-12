@@ -54,6 +54,10 @@ struct LCTweakFolderView : View {
                 fm.fileExists(atPath: fileUrl.path, isDirectory: &isFolder)
                 let isEnabled = !fileName.hasSuffix(LCTweakItem.disabledSuffix)
                 let baseName = isEnabled ? fileName : String(fileName.dropLast(LCTweakItem.disabledSuffix.count))
+                // Shared runtime support copy, not a user tweak: never list it.
+                if baseName == "CydiaSubstrate.framework" {
+                    continue
+                }
                 let isFramework = isFolder.boolValue && baseName.hasSuffix(".framework")
                 let isTweak = !isFolder.boolValue && baseName.hasSuffix(".dylib")
                 tmpTweakItems.append(LCTweakItem(fileUrl: fileUrl, isFolder: isFolder.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: isEnabled))

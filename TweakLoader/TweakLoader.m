@@ -31,6 +31,16 @@ static NSString *LCRedirectBundlePath(NSString *path) {
         NSString *cand = [root stringByAppendingPathComponent:base];
         if ([NSFileManager.defaultManager fileExistsAtPath:cand]) return cand;
     }
+    // Deeper layouts: Tweaks/<folder>/<package>/<name>.bundle
+    for (NSString *root in roots) {
+        NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtPath:root];
+        for (NSString *rel in en) {
+            if (en.level > 3) { [en skipDescendants]; continue; }
+            if ([rel.lastPathComponent isEqualToString:base]) {
+                return [root stringByAppendingPathComponent:rel];
+            }
+        }
+    }
     return path;
 }
 
@@ -264,6 +274,12 @@ static void TweakLoaderConstructor() {
         }
         if ([name hasSuffix:@".disabled"]) {
             NSLog(@"Skipping disabled global tweak %@", name);
+            continue;
+        }
+        NSNumber *isDir = nil;
+        [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
+        if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
+            loadTweaksRecursively(fileURL, errors);
             continue;
         }
         NSString *error = loadTweakAtURL(fileURL);
