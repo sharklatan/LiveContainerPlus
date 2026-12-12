@@ -94,9 +94,6 @@ struct LCSettingsView: View {
                                 .padding(.vertical, 3)
                                 .background(Capsule().fill(Color.orange))
                         }
-                        Text("by SharkLatan.com")
-                            .font(.footnote)
-                            .foregroundStyle(.gray)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
