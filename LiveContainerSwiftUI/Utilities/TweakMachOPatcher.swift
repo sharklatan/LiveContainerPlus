@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum TweakMachOPatcher {
@@ -16,23 +15,50 @@ enum TweakMachOPatcher {
         return "@rpath/\(file.lastPathComponent)"
     }
 
-    static func patch(_ url: URL, providers: [Provider] = []) {
-        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
-            LCPatchAddRPath(path, header)
+    /// Relative reference from the binary's directory up to the Tweaks root,
+    /// where the single shared CydiaSubstrate.framework copy lives.
+    static func substrateReference(for file: URL, tweaksRoot: URL) -> String {
+        let dir = file.deletingLastPathComponent().path
+        let rootPath = tweaksRoot.path
+        var depth = 0
+        if dir.hasPrefix(rootPath) {
+            let rest = String(dir.dropFirst(rootPath.count))
+            depth = rest.split(separator: "/").count
         }
-        LCAddMachORPath(url.path, "@loader_path/..")
+        return "@loader_path/" + String(repeating: "../", count: depth) + "CydiaSubstrate.framework/CydiaSubstrate"
+    }
+
+    static func ensureSharedSubstrate(in tweaksRoot: URL) {
+        let fm = FileManager.default
+        let dest = tweaksRoot.appendingPathComponent("CydiaSubstrate.framework")
+        if fm.fileExists(atPath: dest.path) { return }
+        let src = URL(fileURLWithPath: Bundle.main.bundlePath)
+            .appendingPathComponent("Frameworks/CydiaSubstrate.framework")
+        if fm.fileExists(atPath: src.path) {
+            try? fm.copyItem(at: src, to: dest)
+        }
+    }
+
+    static func patch(_ url: URL, tweaksRoot: URL, providers: [Provider] = []) {
+        let ref = substrateReference(for: url, tweaksRoot: tweaksRoot)
+        // In-place rewrites only. Appending new load commands (RPATH) is avoided:
+        // the signer may drop commands appended after LC_CODE_SIGNATURE and
+        // writing past the header slack can corrupt section headers.
         LCReplaceDylibPath(url.path,
-                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                           sharedSubstratePath)
+                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
         LCReplaceDylibPath(url.path,
-                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
-                           sharedSubstratePath)
+                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
+        LCReplaceDylibPath(url.path,
+                           "@executable_path/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
+        LCReplaceDylibPath(url.path,
+                           sharedSubstratePath, ref)
         for provider in providers where provider.old != provider.new {
             LCReplaceDylibPath(url.path, provider.old, provider.new)
         }
     }
 
-    static func patchPackage(at root: URL) {
+    static func patchPackage(at root: URL, tweaksRoot: URL) {
+        ensureSharedSubstrate(in: tweaksRoot)
         let files = TweakPackageInventory.machOFiles(in: root)
         var providers: [Provider] = []
         for file in files {
@@ -41,7 +67,7 @@ enum TweakMachOPatcher {
             }
         }
         for file in files {
-            patch(file, providers: providers)
+            patch(file, tweaksRoot: tweaksRoot, providers: providers)
         }
     }
 }

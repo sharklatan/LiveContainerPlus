@@ -363,12 +363,16 @@ struct LCTweakFolderView : View {
         }
     }
     
+    private var tweaksRoot: URL {
+        baseUrl.lastPathComponent == "Tweaks" ? baseUrl : baseUrl.deletingLastPathComponent()
+    }
+
     private func patchTweakBinary(_ url: URL) {
-        TweakMachOPatcher.patch(url)
+        TweakMachOPatcher.patch(url, tweaksRoot: tweaksRoot)
     }
 
     private func patchTweakPackage(_ url: URL) {
-        TweakMachOPatcher.patchPackage(at: url)
+        TweakMachOPatcher.patchPackage(at: url, tweaksRoot: tweaksRoot)
     }
 
     func startInstallTweak(_ urls: [URL]) async {

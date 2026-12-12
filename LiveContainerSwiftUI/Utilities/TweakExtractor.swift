@@ -102,7 +102,8 @@ enum TweakExtractor {
                     }
                 }
             }
-            TweakMachOPatcher.patchPackage(at: stage)
+            TweakMachOPatcher.ensureSharedSubstrate(in: base)
+            TweakMachOPatcher.patchPackage(at: stage, tweaksRoot: base)
             try await LCUtils.signTweaks(tweakFolderUrl: stage, force: true)
             let unsigned = TweakPackageInventory.machOFiles(in: stage)
                 .filter { !checkCodeSignature($0.path) }
