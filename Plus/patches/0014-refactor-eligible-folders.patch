@@ -1,0 +1,366 @@
+From e3e940bfd7d455e9634c66aa715f73a311e96c79 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 00:48:30 -0600
+Subject: [PATCH] Refactor (local): eligible tweak folders, combined packages,
+ recursive loading
+
+---
+ .../Utilities/TweakExtractor.swift            | 174 +++++++++++++++---
+ .../Utilities/TweakFolderManager.swift        |  64 +++++++
+ LiveContainerSwiftUI/Views/LCTweaksView.swift |   4 +
+ TweakLoader/TweakLoader.m                     |  16 ++
+ 4 files changed, 235 insertions(+), 23 deletions(-)
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakFolderManager.swift
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+index 58ef1fa..30d9446 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+@@ -8,7 +8,7 @@ struct TweakExtractorPrepared: Sendable {
+ 
+ @MainActor
+ enum TweakExtractor {
+-    private enum Choice { case replace, createNew, cancel }
++    private enum Choice { case replace, createNew, append, cancel }
+ 
+     private static let denylist: Set<String> = [
+         "CydiaSubstrate.framework", "SideStoreApp.framework", "SideStoreSupport.framework",
+@@ -33,41 +33,56 @@ enum TweakExtractor {
+         }
+ 
+         let base = isShared ? LCPath.lcGroupTweakPath : LCPath.tweakPath
+-        let preferred = Self.sanitized((existing?.isEmpty == false) ? existing! : bundleID)
+-        var folder = preferred
++        let suggested = Self.sanitized(bundleID)
+         let names = selected.map(\.name).joined(separator: ", ")
+-        var mode: Choice = .createNew
++        let folders = TweakFolderManager.existingFolders(in: base)
++        guard let destination = await promptDestination(names: names, suggested: suggested, folders: folders) else { return }
+ 
+-        if FileManager.default.fileExists(atPath: base.appendingPathComponent(folder).path) {
+-            mode = await promptConflict(names: names, folder: folder)
+-            if mode == .cancel { return }
+-            if mode == .createNew { folder = Self.uniqueFolder(base: base, preferred: preferred) }
+-        } else {
+-            let ok = await promptConfirm(names: names, folder: folder)
+-            if !ok { return }
++        var folder: String? = nil
++        var mode: Choice = .createNew
++        let dest: URL
++        switch destination {
++        case .newFolder(let name):
++            folder = name
++            dest = base.appendingPathComponent(name)
++            if FileManager.default.fileExists(atPath: dest.path) {
++                mode = await promptConflict(names: names, folder: name)
++                if mode == .cancel { return }
++                if mode == .createNew {
++                    folder = TweakFolderManager.uniqueFolder(base: base, preferred: name)
++                }
++            }
++        case .existingFolder(let name):
++            folder = name
++            dest = base.appendingPathComponent(name)
++            mode = .append
++        case .global:
++            dest = base
++            mode = .append
+         }
+-
+-        let dest = base.appendingPathComponent(folder)
++        let folderName = folder ?? suggested
+         do {
+             let prepared = try await Task.detached(priority: .userInitiated) {
+                 try await Self.prepareStage(items: selected, sourceBundleID: bundleID,
+-                                            sourcePath: bundlePath, base: base, folder: folder)
++                                            sourcePath: bundlePath, base: base, folder: folderName)
+             }.value
+             try await Task.detached(priority: .userInitiated) {
+-                try Self.commitStage(stage: prepared.stage, dest: dest, replace: mode == .replace)
++                try Self.commitStage(stage: prepared.stage, dest: dest, mode: mode)
+             }.value
+ 
+-            appInfo.tweakFolder = folder
++            if let folder {
++                appInfo.tweakFolder = folder
++                if !DataManager.shared.model.tweakFolderNames.contains(folder) {
++                    DataManager.shared.model.tweakFolderNames.append(folder)
++                }
++            }
+             // A pre-tweaked source app carries dontInjectTweakLoader=YES (its
+             // header had no room for the loader). Once tweaks live in the
+             // folder they must load through TweakLoader, so clear both flags.
+             appInfo.dontInjectTweakLoader = false
+             appInfo.dontLoadTweakLoader = false
+-            if !DataManager.shared.model.tweakFolderNames.contains(folder) {
+-                DataManager.shared.model.tweakFolderNames.append(folder)
+-            }
+ 
+-            var message = "Carpeta: \(folder)\nElementos: \(prepared.itemNames.joined(separator: ", "))"
++            var message = "Carpeta: \(folder ?? "Global")\nElementos: \(prepared.itemNames.joined(separator: ", "))"
+             if !prepared.unsigned.isEmpty {
+                 message += "\n\nSin firmar (configura tu certificado y pulsa Sign):\n" + prepared.unsigned.joined(separator: ", ")
+             }
+@@ -135,9 +150,10 @@ enum TweakExtractor {
+         }
+     }
+ 
+-    nonisolated static func commitStage(stage: URL, dest: URL, replace: Bool) throws {
++    nonisolated static func commitStage(stage: URL, dest: URL, mode: Choice) throws {
+         let fm = FileManager.default
+-        if replace && fm.fileExists(atPath: dest.path) {
++        switch mode {
++        case .replace:
+             let backup = dest.deletingLastPathComponent()
+                 .appendingPathComponent(dest.lastPathComponent + ".backup-" + UUID().uuidString)
+             try fm.moveItem(at: dest, to: backup)
+@@ -148,7 +164,52 @@ enum TweakExtractor {
+                 try? fm.moveItem(at: backup, to: dest)
+                 throw error
+             }
+-        } else {
++        case .append:
++            try fm.createDirectory(at: dest, withIntermediateDirectories: true)
++            let backupDir = dest.appendingPathComponent(".backup-" + UUID().uuidString)
++            try fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
++            var moved: [(item: URL, target: URL, backup: URL?)] = []
++            do {
++                let stageItems = try fm.contentsOfDirectory(at: stage, includingPropertiesForKeys: nil)
++                for item in stageItems where item.lastPathComponent != ".lc-tweak-manifest.plist" {
++                    let target = dest.appendingPathComponent(item.lastPathComponent)
++                    var backup: URL? = nil
++                    if fm.fileExists(atPath: target.path) {
++                        let b = backupDir.appendingPathComponent(item.lastPathComponent)
++                        try fm.moveItem(at: target, to: b)
++                        backup = b
++                    }
++                    try fm.moveItem(at: item, to: target)
++                    moved.append((item: item, target: target, backup: backup))
++                }
++                // Merge manifests (keep both sources/items).
++                let stageManifest = stage.appendingPathComponent(".lc-tweak-manifest.plist")
++                let destManifest = dest.appendingPathComponent(".lc-tweak-manifest.plist")
++                if let newDict = NSMutableDictionary(contentsOf: stageManifest) {
++                    if let oldDict = NSMutableDictionary(contentsOf: destManifest) {
++                        var items = (oldDict["Items"] as? [Any]) ?? []
++                        items += (newDict["Items"] as? [Any]) ?? []
++                        oldDict["Items"] = items
++                        var sources = (oldDict["AdditionalSourceBundleIDs"] as? [String]) ?? []
++                        if let src = newDict["SourceBundleID"] as? String, src != (oldDict["SourceBundleID"] as? String), !sources.contains(src) {
++                            sources.append(src)
++                        }
++                        oldDict["AdditionalSourceBundleIDs"] = sources
++                        oldDict.write(to: destManifest, atomically: false)
++                    } else {
++                        try fm.moveItem(at: stageManifest, to: destManifest)
++                    }
++                }
++                try? fm.removeItem(at: backupDir)
++            } catch {
++                for entry in moved.reversed() {
++                    try? fm.removeItem(at: entry.target)
++                    if let backup = entry.backup { try? fm.moveItem(at: backup, to: entry.target) }
++                }
++                try? fm.removeItem(at: backupDir)
++                throw error
++            }
++        case .createNew, .cancel:
+             try fm.moveItem(at: stage, to: dest)
+         }
+     }
+@@ -203,6 +264,73 @@ enum TweakExtractor {
+         }
+     }
+ 
++    private enum DestStep { case newFolder, existing, global, cancel }
++
++    @MainActor
++    private static func promptDestination(names: String, suggested: String,
++                                          folders: [TweakFolderManager.FolderInfo]) async -> TweakFolderDestination? {
++        let step: DestStep = await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(returning: .cancel); return }
++            let ac = UIAlertController(title: "Destino de los tweaks",
++                                       message: "\(names)\n\n¿Crear una carpeta nueva, añadirlos a una carpeta existente o usar la global?",
++                                       preferredStyle: .actionSheet)
++            ac.addAction(UIAlertAction(title: "Crear carpeta nueva", style: .default) { _ in cont.resume(returning: .newFolder) })
++            if !folders.isEmpty {
++                ac.addAction(UIAlertAction(title: "Añadir a carpeta existente", style: .default) { _ in cont.resume(returning: .existing) })
++            }
++            ac.addAction(UIAlertAction(title: "Carpeta global de Tweaks", style: .default) { _ in cont.resume(returning: .global) })
++            ac.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in cont.resume(returning: .cancel) })
++            vc.present(ac, animated: true)
++        }
++        switch step {
++        case .cancel:
++            return nil
++        case .global:
++            return .global
++        case .existing:
++            return await promptExistingFolder(folders: folders)
++        case .newFolder:
++            return await promptNewFolderName(suggested: suggested)
++        }
++    }
++
++    @MainActor
++    private static func promptNewFolderName(suggested: String) async -> TweakFolderDestination? {
++        await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(returning: nil); return }
++            let ac = UIAlertController(title: "Nueva carpeta", message: "Nombre de la carpeta de tweaks", preferredStyle: .alert)
++            ac.addTextField { field in
++                field.text = suggested
++                field.autocapitalizationType = .none
++                field.autocorrectionType = .no
++            }
++            ac.addAction(UIAlertAction(title: "Crear", style: .default) { _ in
++                let raw = ac.textFields?.first?.text ?? ""
++                let name = TweakFolderManager.sanitized(raw.isEmpty ? suggested : raw)
++                cont.resume(returning: .newFolder(name))
++            })
++            ac.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in cont.resume(returning: nil) })
++            vc.present(ac, animated: true)
++        }
++    }
++
++    @MainActor
++    private static func promptExistingFolder(folders: [TweakFolderManager.FolderInfo]) async -> TweakFolderDestination? {
++        await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(returning: nil); return }
++            let ac = UIAlertController(title: "Carpeta existente",
++                                       message: "Los tweaks se añadirán/combinarán en la carpeta elegida.",
++                                       preferredStyle: .actionSheet)
++            for folder in folders {
++                ac.addAction(UIAlertAction(title: "\(folder.name) — \(folder.displaySubtitle)", style: .default) { _ in
++                    cont.resume(returning: .existingFolder(folder.name))
++                })
++            }
++            ac.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in cont.resume(returning: nil) })
++            vc.present(ac, animated: true)
++        }
++    }
++
+     @MainActor
+     private static func promptConflict(names: String, folder: String) async -> Choice {
+         await withCheckedContinuation { cont in
+diff --git a/LiveContainerSwiftUI/Utilities/TweakFolderManager.swift b/LiveContainerSwiftUI/Utilities/TweakFolderManager.swift
+new file mode 100644
+index 0000000..5eea0ad
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakFolderManager.swift
+@@ -0,0 +1,64 @@
++import Foundation
++
++enum TweakFolderDestination: Sendable {
++    case newFolder(String)
++    case existingFolder(String)
++    case global
++}
++
++enum TweakFolderManager {
++    struct FolderInfo: Sendable {
++        let name: String
++        let path: URL
++        let itemCount: Int
++        let sourceBundleIDs: [String]
++
++        var displaySubtitle: String {
++            let src = sourceBundleIDs.isEmpty ? "sin manifiesto" : sourceBundleIDs.joined(separator: ", ")
++            return "\(itemCount) elementos · \(src)"
++        }
++    }
++
++    static func sanitized(_ name: String) -> String {
++        let cleaned = name.replacingOccurrences(of: "/", with: "-")
++            .trimmingCharacters(in: .whitespacesAndNewlines)
++        return cleaned.isEmpty ? "tweaks" : cleaned
++    }
++
++    static func existingFolders(in base: URL) -> [FolderInfo] {
++        let fm = FileManager.default
++        guard let entries = try? fm.contentsOfDirectory(at: base, includingPropertiesForKeys: [.isDirectoryKey]) else { return [] }
++        var result: [FolderInfo] = []
++        for url in entries {
++            let name = url.lastPathComponent
++            if name.hasPrefix(".") || name.hasSuffix(".disabled") { continue }
++            // Shared runtime support, not a user tweak folder.
++            if name == "CydiaSubstrate.framework" { continue }
++            let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
++            if !isDir { continue }
++            let count = (try? fm.contentsOfDirectory(atPath: url.path).count) ?? 0
++            result.append(FolderInfo(name: name, path: url, itemCount: count, sourceBundleIDs: manifestSources(at: url)))
++        }
++        return result.sorted { $0.name.lowercased() < $1.name.lowercased() }
++    }
++
++    static func manifestSources(at folder: URL) -> [String] {
++        let url = folder.appendingPathComponent(".lc-tweak-manifest.plist")
++        guard let dict = NSDictionary(contentsOf: url) else { return [] }
++        var sources: [String] = []
++        if let src = dict["SourceBundleID"] as? String, !src.isEmpty { sources.append(src) }
++        if let extra = dict["AdditionalSourceBundleIDs"] as? [String] { sources.append(contentsOf: extra) }
++        return sources
++    }
++
++    static func uniqueFolder(base: URL, preferred: String) -> String {
++        let fm = FileManager.default
++        var candidate = preferred
++        var n = 2
++        while fm.fileExists(atPath: base.appendingPathComponent(candidate).path) {
++            candidate = "\(preferred)-\(n)"
++            n += 1
++        }
++        return candidate
++    }
++}
+diff --git a/LiveContainerSwiftUI/Views/LCTweaksView.swift b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+index 7c20a24..262a25e 100644
+--- a/LiveContainerSwiftUI/Views/LCTweaksView.swift
++++ b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+@@ -54,6 +54,10 @@ struct LCTweakFolderView : View {
+                 fm.fileExists(atPath: fileUrl.path, isDirectory: &isFolder)
+                 let isEnabled = !fileName.hasSuffix(LCTweakItem.disabledSuffix)
+                 let baseName = isEnabled ? fileName : String(fileName.dropLast(LCTweakItem.disabledSuffix.count))
++                // Shared runtime support copy, not a user tweak: never list it.
++                if baseName == "CydiaSubstrate.framework" {
++                    continue
++                }
+                 let isFramework = isFolder.boolValue && baseName.hasSuffix(".framework")
+                 let isTweak = !isFolder.boolValue && baseName.hasSuffix(".dylib")
+                 tmpTweakItems.append(LCTweakItem(fileUrl: fileUrl, isFolder: isFolder.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: isEnabled))
+diff --git a/TweakLoader/TweakLoader.m b/TweakLoader/TweakLoader.m
+index 46d0a41..b779761 100644
+--- a/TweakLoader/TweakLoader.m
++++ b/TweakLoader/TweakLoader.m
+@@ -31,6 +31,16 @@ static NSString *LCRedirectBundlePath(NSString *path) {
+         NSString *cand = [root stringByAppendingPathComponent:base];
+         if ([NSFileManager.defaultManager fileExistsAtPath:cand]) return cand;
+     }
++    // Deeper layouts: Tweaks/<folder>/<package>/<name>.bundle
++    for (NSString *root in roots) {
++        NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtPath:root];
++        for (NSString *rel in en) {
++            if (en.level > 3) { [en skipDescendants]; continue; }
++            if ([rel.lastPathComponent isEqualToString:base]) {
++                return [root stringByAppendingPathComponent:rel];
++            }
++        }
++    }
+     return path;
+ }
+ 
+@@ -266,6 +276,12 @@ static void TweakLoaderConstructor() {
+             NSLog(@"Skipping disabled global tweak %@", name);
+             continue;
+         }
++        NSNumber *isDir = nil;
++        [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
++        if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
++            loadTweaksRecursively(fileURL, errors);
++            continue;
++        }
+         NSString *error = loadTweakAtURL(fileURL);
+         if (error) {
+             [errors addObject:error];
+-- 
+2.34.1
+
