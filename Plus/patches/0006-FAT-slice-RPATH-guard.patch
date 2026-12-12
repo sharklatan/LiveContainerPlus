@@ -1,0 +1,43 @@
+From 24c7214bd51e6ced2b436c9473807ca330cfd240 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 15:04:35 -0600
+Subject: [PATCH] Skip 32-bit slices when adding tweak RPATH (FAT tweaks)
+
+---
+ .github/workflows/build.yml  | 2 +-
+ LiveContainer/LCMachOUtils.m | 6 ++++++
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index de5c46d..7f9dc7e 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -71,7 +71,7 @@ jobs:
+           scheme: ${{ steps.scheme.outputs.scheme }}
+           filetype_parameter: ${{ steps.filetype_parameter.outputs.filetype_parameter }}
+           file_to_build: ${{ steps.file_to_build.outputs.file_to_build }}
+-        run: xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release
++        run: xcodebuild archive -archivePath "$archive_path" -scheme "$scheme" -"$filetype_parameter" "$file_to_build" -sdk iphoneos -arch arm64 -configuration Release | xcpretty && exit ${PIPESTATUS[0]}
+       - name: Tar Build Artifact
+         run: tar -cvf "$archive_path.xcarchive.tar" "$archive_path.xcarchive"
+       - name: Upload a Build Artifact
+diff --git a/LiveContainer/LCMachOUtils.m b/LiveContainer/LCMachOUtils.m
+index 4daafdf..ef1b45b 100644
+--- a/LiveContainer/LCMachOUtils.m
++++ b/LiveContainer/LCMachOUtils.m
+@@ -105,6 +105,12 @@ static void insertRPathCommand(const char *path, struct mach_header_64 *header)
+ }
+ 
+ void LCPatchAddRPath(const char *path, struct mach_header_64 *header) {
++    // FAT tweaks carry a 32-bit slice; its header is 4 bytes shorter, so
++    // writing at mach_header_64 offsets corrupts the first section header
++    // (errSecCSBadObjectFormat -67049 when signing/loading). Only arm64 matters.
++    if (header->cputype != CPU_TYPE_ARM64) {
++        return;
++    }
+     insertRPathCommand("@executable_path/../../Tweaks", header);
+     insertRPathCommand("@loader_path", header);
+ }
+-- 
+2.34.1
+

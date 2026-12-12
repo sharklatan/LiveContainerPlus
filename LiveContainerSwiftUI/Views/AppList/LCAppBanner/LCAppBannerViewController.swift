@@ -196,6 +196,16 @@ final class LCAppBannerViewController: UIViewController, UIContextMenuInteractio
         sectionChildren.append(addToHomeScreenMenu)
 
         sectionChildren.append(UIAction(
+            title: "Extraer tweaks de esta app",
+            image: UIImage(systemName: "puzzlepiece.extension")
+        ) { [weak self] _ in
+            guard let self else { return }
+            let appInfo = self.configuration.model.appInfo
+            let isShared = self.configuration.model.uiIsShared
+            Task { await TweakExtractor.extract(appInfo: appInfo, isShared: isShared) }
+        })
+
+        sectionChildren.append(UIAction(
             title: "lc.tabView.settings".loc,
             image: UIImage(systemName: "gear")
         ) { [weak self] _ in

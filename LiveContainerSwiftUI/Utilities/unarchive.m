@@ -26,6 +26,17 @@ copy_data(struct archive *ar, struct archive *aw, NSProgress *progress)
   }
 }
 
+// Return YES if the archive entry path escapes the extraction directory.
+static BOOL LCEntryPathIsUnsafe(NSString *entryPath)
+{
+    if ([entryPath hasPrefix:@"/"] || [entryPath hasPrefix:@".."]) return YES;
+    NSArray *components = [entryPath pathComponents];
+    for (NSString *component in components) {
+        if ([component isEqualToString:@".."]) return YES;
+    }
+    return NO;
+}
+
 int extract(NSString* fileToExtract, NSString* extractionPath, NSProgress* progress)
 {
     struct archive *a;
@@ -73,39 +84,59 @@ int extract(NSString* fileToExtract, NSString* extractionPath, NSProgress* progr
     archive_write_disk_set_options(ext, flags);
     archive_write_disk_set_standard_lookup(ext);
 
+    int failed = 0;
     while ((r = archive_read_next_header(a, &entry)) != ARCHIVE_EOF) {
         if (r == ARCHIVE_EOF)
             break;
+        if (r < ARCHIVE_WARN) {
+            fprintf(stderr, "%s\n", archive_error_string(a));
+            failed = 1;
+            break;
+        }
         if (r < ARCHIVE_OK)
             fprintf(stderr, "%s\n", archive_error_string(a));
-        if (r < ARCHIVE_WARN)
-            break;
         
-        NSString* currentFile = [NSString stringWithUTF8String:archive_entry_pathname(entry)];
+        const char *rawPath = archive_entry_pathname(entry);
+        NSString* currentFile = rawPath ? [NSString stringWithUTF8String:rawPath] : nil;
+        if (!currentFile || LCEntryPathIsUnsafe(currentFile)) {
+            fprintf(stderr, "Refusing unsafe archive entry: %s\n", rawPath ? rawPath : "(null)");
+            failed = 1;
+            break;
+        }
         NSString* fullOutputPath = [extractionPath stringByAppendingPathComponent:currentFile];
-        //printf("extracting %@ to %@\n", currentFile, fullOutputPath);
         archive_entry_set_pathname(entry, fullOutputPath.fileSystemRepresentation);
         
         r = archive_write_header(ext, entry);
+        if (r < ARCHIVE_WARN) {
+            fprintf(stderr, "%s\n", archive_error_string(ext));
+            failed = 1;
+            break;
+        }
         if (r < ARCHIVE_OK)
             fprintf(stderr, "%s\n", archive_error_string(ext));
-        else if (archive_entry_size(entry) > 0) {
+        if (archive_entry_size(entry) > 0) {
             r = copy_data(a, ext, progress);
+            if (r < ARCHIVE_WARN) {
+                fprintf(stderr, "%s\n", archive_error_string(ext));
+                failed = 1;
+                break;
+            }
             if (r < ARCHIVE_OK)
                 fprintf(stderr, "%s\n", archive_error_string(ext));
-            if (r < ARCHIVE_WARN)
-                break;
         }
         r = archive_write_finish_entry(ext);
+        if (r < ARCHIVE_WARN) {
+            fprintf(stderr, "%s\n", archive_error_string(ext));
+            failed = 1;
+            break;
+        }
         if (r < ARCHIVE_OK)
             fprintf(stderr, "%s\n", archive_error_string(ext));
-        if (r < ARCHIVE_WARN)
-            break;
     }
     archive_read_close(a);
     archive_read_free(a);
     archive_write_close(ext);
     archive_write_free(ext);
     
-    return 0;
+    return failed;
 }

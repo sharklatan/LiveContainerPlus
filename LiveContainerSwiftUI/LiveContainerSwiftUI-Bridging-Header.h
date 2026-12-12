@@ -10,11 +10,13 @@
 #include "../LiveContainer/LCSharedUtils.h"
 #include "Utilities/LCUtils.h"
 #include "Utilities/unarchive.h"
+#include "codesign/CodeSigner.h"
 #include "MultitaskSupport/AppSceneViewController.h"
 #include "MultitaskSupport/DecoratedAppSceneViewController.h"
 #include "MultitaskSupport/LCStatusBarManager.h"
 #include "MultitaskSupport/PiPManager.h"
 #include "MultitaskSupport/VirtualWindowsHostView.h"
 #include "../LiveContainer/FoundationPrivate.h"
+#include "../LiveContainer/LCMachOUtils.h"
 
 #endif /* LiveContainerSwiftUI_Bridging_Header_h_h */

@@ -1,0 +1,96 @@
+From 14dbd11d1da06a9bb8d3bd1347fe3e779db24d13 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:28:20 -0600
+Subject: [PATCH] T6: recursively sign nested Mach-O in tweak frameworks
+
+---
+ .../LiveContainerSwiftUI-Bridging-Header.h         |  1 +
+ .../Utilities/LCUtilsExtensions.swift              | 14 ++++++++++++--
+ LiveContainerSwiftUI/codesign/CodeSigner.h         |  2 ++
+ LiveContainerSwiftUI/codesign/CodeSigner.m         |  4 ++++
+ TWEAK_RUNTIME_IMPLEMENTATION.md                    |  2 +-
+ 5 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/LiveContainerSwiftUI/LiveContainerSwiftUI-Bridging-Header.h b/LiveContainerSwiftUI/LiveContainerSwiftUI-Bridging-Header.h
+index 7f316f8..5281899 100644
+--- a/LiveContainerSwiftUI/LiveContainerSwiftUI-Bridging-Header.h
++++ b/LiveContainerSwiftUI/LiveContainerSwiftUI-Bridging-Header.h
+@@ -10,6 +10,7 @@
+ #include "../LiveContainer/LCSharedUtils.h"
+ #include "Utilities/LCUtils.h"
+ #include "Utilities/unarchive.h"
++#include "codesign/CodeSigner.h"
+ #include "MultitaskSupport/AppSceneViewController.h"
+ #include "MultitaskSupport/DecoratedAppSceneViewController.h"
+ #include "MultitaskSupport/LCStatusBarManager.h"
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift b/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
+index f6e7418..b49afac 100644
+--- a/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
++++ b/LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift
+@@ -46,10 +46,20 @@ extension LCUtils {
+                 if(!baseName.hasSuffix(".framework")) {
+                     continue
+                 }
+-                guard let frameworkBundle = Bundle(url: fileURL), let executableURL = frameworkBundle.executableURL else {
++                // Sign every Mach-O inside the framework (executable + nested
++                // dylibs), not only CFBundleExecutable.
++                var error: NSError?
++                let nested = SecuritySigner.nestedMachOFiles(inBundle: fileURL, error: &error) as? [URL] ?? []
++                if nested.isEmpty {
++                    if let executableURL = Bundle(url: fileURL)?.executableURL {
++                        filesToSign.append(executableURL)
++                    }
+                     continue
+                 }
+-                fileURL = executableURL
++                for nestedURL in nested where !filesToSign.contains(nestedURL) {
++                    filesToSign.append(nestedURL)
++                }
++                continue
+             } else if (fileType == FileAttributeType.typeRegular && !baseName.hasSuffix(".dylib")) {
+                 continue
+             }
+diff --git a/LiveContainerSwiftUI/codesign/CodeSigner.h b/LiveContainerSwiftUI/codesign/CodeSigner.h
+index 5fc8bb5..1856790 100644
+--- a/LiveContainerSwiftUI/codesign/CodeSigner.h
++++ b/LiveContainerSwiftUI/codesign/CodeSigner.h
+@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
+ @interface SecuritySigner : NSObject
+ + (NSProgress *)signWithAppURL:(NSURL *)appURL key:(nullable NSData *)key pass:(nullable NSString *)pass completionHandler:(void (^)(BOOL success, NSError * _Nullable error))completionHandler;
+ + (NSProgress *)signWithFileURLs:(NSArray<NSURL *> *)fileURLs key:(nullable NSData *)key pass:(nullable NSString *)pass completionHandler:(void (^)(BOOL success, NSError * _Nullable error))completionHandler;
++/// All Mach-O executables inside a bundle, deepest first.
+++ (nullable NSArray<NSURL *> *)nestedMachOFilesInBundle:(NSURL *)bundleURL error:(NSError **)error;
+ + (BOOL)adhocSignMachOAtPath:(NSURL *)fileURL bundleId:(nullable NSString *)bundleId entitlementData:(NSData *)entitlementData;
+ @end
+ 
+diff --git a/LiveContainerSwiftUI/codesign/CodeSigner.m b/LiveContainerSwiftUI/codesign/CodeSigner.m
+index 449b96c..bbdebbf 100644
+--- a/LiveContainerSwiftUI/codesign/CodeSigner.m
++++ b/LiveContainerSwiftUI/codesign/CodeSigner.m
+@@ -207,6 +207,10 @@ static void signFiles(NSArray<NSURL *> *files, NSData *data, NSString *password,
+     return progress;
+ }
+ 
+++ (NSArray<NSURL *> *)nestedMachOFilesInBundle:(NSURL *)bundleURL error:(NSError **)error {
++    return nestedMachOFiles(bundleURL, error);
++}
++
+ + (NSProgress *)signWithFileURLs:(NSArray<NSURL *> *)fileURLs key:(NSData *)key pass:(NSString *)pass completionHandler:(void (^)(BOOL, NSError *))completionHandler {
+     NSProgress *progress = [NSProgress progressWithTotalUnitCount:fileURLs.count];
+     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+diff --git a/TWEAK_RUNTIME_IMPLEMENTATION.md b/TWEAK_RUNTIME_IMPLEMENTATION.md
+index dee3f41..7e884c1 100644
+--- a/TWEAK_RUNTIME_IMPLEMENTATION.md
++++ b/TWEAK_RUNTIME_IMPLEMENTATION.md
+@@ -217,7 +217,7 @@ hace (`unarchive.m:84-87`).
+   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
+ - [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
+   **Aceptación:** mostrar dependencias y descargar un `.deb` desde Havoc.
+-- [ ] T6. Firma recursiva de dylibs anidadas en frameworks.
++- [x] T6. Firma recursiva de dylibs anidadas en frameworks.
+   **Aceptación:** `checkCodeSignature` true en todos los binarios.
+ - [ ] T7. Perfiles por app + rollback + errores específicos.
+   **Aceptación:** desactivar/activar/revertir sin afectar otros tweaks.
+-- 
+2.34.1
+

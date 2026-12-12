@@ -4,6 +4,151 @@
 #include <objc/runtime.h>
 #import "../LiveContainer/utils.h"
 
+
+// MARK: - Bundle path redirection for sideloaded tweaks
+// Tweaks built for jailbreak look up their resources at absolute paths such
+// as /Library/Application Support/<Name>.bundle or /var/jb/Library/... .
+// Inside LiveContainer those live under the tweaks folder, so map the
+// jailbreak prefixes onto it. No substrate is copied into guest apps.
+static NSString *LCTweaksRootPath = nil;
+static NSString *LCAppTweakFolderPath = nil;
+
+static NSString *LCRedirectBundlePath(NSString *path) {
+    if (!path || ![path hasPrefix:@"/"]) return path;
+    NSString *rel = nil;
+    if ([path hasPrefix:@"/var/jb/"]) {
+        rel = [path substringFromIndex:7];
+    } else if ([path hasPrefix:@"/Library/"]) {
+        rel = [path substringFromIndex:1];
+    } else {
+        return path;
+    }
+    NSString *base = rel.lastPathComponent;
+    NSMutableArray<NSString *> *roots = [NSMutableArray array];
+    if (LCAppTweakFolderPath) [roots addObject:LCAppTweakFolderPath];
+    if (LCTweaksRootPath && ![roots containsObject:LCTweaksRootPath]) [roots addObject:LCTweaksRootPath];
+    for (NSString *root in roots) {
+        NSString *cand = [root stringByAppendingPathComponent:base];
+        if ([NSFileManager.defaultManager fileExistsAtPath:cand]) return cand;
+    }
+    // Deeper layouts: Tweaks/<folder>/<package>/<name>.bundle
+    for (NSString *root in roots) {
+        NSDirectoryEnumerator *en = [NSFileManager.defaultManager enumeratorAtPath:root];
+        for (NSString *rel in en) {
+            if (en.level > 3) { [en skipDescendants]; continue; }
+            if ([rel.lastPathComponent isEqualToString:base]) {
+                return [root stringByAppendingPathComponent:rel];
+            }
+        }
+    }
+    return path;
+}
+
+static NSString *LCFindTweakResource(NSString *filename) {
+    NSMutableArray<NSString *> *roots = [NSMutableArray array];
+    if (LCAppTweakFolderPath) [roots addObject:LCAppTweakFolderPath];
+    if (LCTweaksRootPath && ![roots containsObject:LCTweaksRootPath]) [roots addObject:LCTweaksRootPath];
+    for (NSString *root in roots) {
+        NSString *cand = [root stringByAppendingPathComponent:filename];
+        if ([NSFileManager.defaultManager fileExistsAtPath:cand]) return cand;
+    }
+    for (NSString *root in roots) {
+        NSArray<NSString *> *entries = [NSFileManager.defaultManager contentsOfDirectoryAtPath:root error:nil];
+        for (NSString *entry in entries) {
+            if ([entry hasSuffix:@".bundle"] || [entry hasSuffix:@".framework"]) {
+                NSString *cand = [[root stringByAppendingPathComponent:entry] stringByAppendingPathComponent:filename];
+                if ([NSFileManager.defaultManager fileExistsAtPath:cand]) return cand;
+            }
+        }
+    }
+    return nil;
+}
+
+@interface NSFileManager (LCTweakFileRedirect)
+- (BOOL)lc_fileExistsAtPath:(NSString *)path;
+- (NSArray<NSString *> *)lc_contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
+@end
+
+@interface NSBundle (LCTweakBundleRedirect)
++ (instancetype)lc_bundleWithPath:(NSString *)path;
+- (instancetype)lc_initWithPath:(NSString *)path;
+- (NSURL *)lc_URLForResource:(NSString *)name withExtension:(NSString *)ext;
+- (NSString *)lc_pathForResource:(NSString *)name ofType:(NSString *)ext;
+@end
+
+@implementation NSBundle (LCTweakBundleRedirect)
++ (instancetype)lc_bundleWithPath:(NSString *)path {
+    return [self lc_bundleWithPath:LCRedirectBundlePath(path)];
+}
+- (instancetype)lc_initWithPath:(NSString *)path {
+    return [self lc_initWithPath:LCRedirectBundlePath(path)];
+}
+- (NSURL *)lc_URLForResource:(NSString *)name withExtension:(NSString *)ext {
+    NSURL *result = [self lc_URLForResource:name withExtension:ext];
+    if (result) return result;
+    NSString *filename = ext.length ? [NSString stringWithFormat:@"%@.%@", name, ext] : name;
+    NSString *found = LCFindTweakResource(filename);
+    return found ? [NSURL fileURLWithPath:found] : nil;
+}
+- (NSString *)lc_pathForResource:(NSString *)name ofType:(NSString *)ext {
+    NSString *result = [self lc_pathForResource:name ofType:ext];
+    if (result) return result;
+    NSString *filename = ext.length ? [NSString stringWithFormat:@"%@.%@", name, ext] : name;
+    return LCFindTweakResource(filename);
+}
+@end
+
+
+@implementation NSFileManager (LCTweakFileRedirect)
+- (BOOL)lc_fileExistsAtPath:(NSString *)path {
+    NSString *mapped = LCRedirectBundlePath(path);
+    if (![mapped isEqualToString:path] && [self lc_fileExistsAtPath:mapped]) {
+        return YES;
+    }
+    return [self lc_fileExistsAtPath:path];
+}
+- (NSArray<NSString *> *)lc_contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error {
+    NSArray *result = [self lc_contentsOfDirectoryAtPath:path error:error];
+    if (result) return result;
+    NSString *mapped = LCRedirectBundlePath(path);
+    if (![mapped isEqualToString:path]) {
+        return [self lc_contentsOfDirectoryAtPath:mapped error:error];
+    }
+    return result;
+}
+@end
+
+static void LCInstallBundleRedirector(void) {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        Class cls = NSBundle.class;
+        Method a = class_getClassMethod(cls, @selector(bundleWithPath:));
+        Method b = class_getClassMethod(cls, @selector(lc_bundleWithPath:));
+        if (a && b) method_exchangeImplementations(a, b);
+
+        Method c = class_getInstanceMethod(cls, @selector(initWithPath:));
+        Method d = class_getInstanceMethod(cls, @selector(lc_initWithPath:));
+        if (c && d) method_exchangeImplementations(c, d);
+
+        Method e = class_getInstanceMethod(cls, @selector(URLForResource:withExtension:));
+        Method f = class_getInstanceMethod(cls, @selector(lc_URLForResource:withExtension:));
+        if (e && f) method_exchangeImplementations(e, f);
+
+        Method g = class_getInstanceMethod(cls, @selector(pathForResource:ofType:));
+        Method h = class_getInstanceMethod(cls, @selector(lc_pathForResource:ofType:));
+        if (g && h) method_exchangeImplementations(g, h);
+
+        Class fmCls = NSFileManager.class;
+        Method i1 = class_getInstanceMethod(fmCls, @selector(fileExistsAtPath:));
+        Method i2 = class_getInstanceMethod(fmCls, @selector(lc_fileExistsAtPath:));
+        if (i1 && i2) method_exchangeImplementations(i1, i2);
+
+        Method j1 = class_getInstanceMethod(fmCls, @selector(contentsOfDirectoryAtPath:error:));
+        Method j2 = class_getInstanceMethod(fmCls, @selector(lc_contentsOfDirectoryAtPath:error:));
+        if (j1 && j2) method_exchangeImplementations(j1, j2);
+    });
+}
+
 static NSString *loadTweakAtURL(NSURL *url) {
     NSString *tweakPath = url.path;
     NSString *tweak = tweakPath.lastPathComponent;
@@ -94,6 +239,10 @@ static void TweakLoaderConstructor() {
     includingPropertiesForKeys:@[] options:0 error:nil];
     NSString *tweakFolderName = NSUserDefaults.guestAppInfo[@"LCTweakFolder"];
     
+    LCTweaksRootPath = globalTweakFolder;
+    LCAppTweakFolderPath = tweakFolderName.length ? [globalTweakFolder stringByAppendingPathComponent:tweakFolderName] : globalTweakFolder;
+    LCInstallBundleRedirector();
+
     if([globalTweaks count] <= 1 && tweakFolderName.length == 0) {
         // nothing to load
         return;
@@ -125,6 +274,12 @@ static void TweakLoaderConstructor() {
         }
         if ([name hasSuffix:@".disabled"]) {
             NSLog(@"Skipping disabled global tweak %@", name);
+            continue;
+        }
+        NSNumber *isDir = nil;
+        [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
+        if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
+            loadTweaksRecursively(fileURL, errors);
             continue;
         }
         NSString *error = loadTweakAtURL(fileURL);

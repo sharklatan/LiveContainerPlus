@@ -1,0 +1,328 @@
+From 339c61343e26490eeae2b9b41d4b84eed7eb0f8e Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:24:15 -0600
+Subject: [PATCH] T3/T4: harden extraction and import .deb tweaks
+
+---
+ .../Utilities/TweakDebImporter.swift          | 120 ++++++++++++++++++
+ LiveContainerSwiftUI/Utilities/unarchive.m    |  51 ++++++--
+ LiveContainerSwiftUI/Views/LCTweaksView.swift |  49 +++++--
+ TWEAK_RUNTIME_IMPLEMENTATION.md               |   4 +-
+ 4 files changed, 198 insertions(+), 26 deletions(-)
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift b/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
+new file mode 100644
+index 0000000..84cf7bb
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
+@@ -0,0 +1,120 @@
++import Foundation
++
++/// Minimal .deb importer for LiveContainer tweaks.
++/// Reuses extract() (libarchive) and LCReplaceDylibPath / LCPatchAddRPath.
++enum TweakDebImporter {
++    struct Control {
++        var package: String?
++        var version: String?
++        var architecture: String?
++        var depends: [String] = []
++        var description: String?
++    }
++
++    struct Result {
++        let control: Control
++        let binaries: [URL]
++    }
++
++    static func parseControl(_ text: String) -> Control {
++        var c = Control()
++        var lines = text.split(whereSeparator: { $0.isNewline }).map(String.init)
++        // Continuation lines (fields starting with a space) belong to previous field.
++        var merged: [String] = []
++        for line in lines {
++            if line.hasPrefix(" ") || line.hasPrefix("\t"), let last = merged.last {
++                merged[ merged.count - 1 ] = last + " " + line.trimmingCharacters(in: .whitespaces)
++            } else {
++                merged.append(line)
++            }
++        }
++        lines = merged
++        for line in lines {
++            guard let idx = line.firstIndex(of: ":") else { continue }
++            let key = String(line[..<idx]).trimmingCharacters(in: .whitespaces).lowercased()
++            let value = String(line[line.index(after: idx)...]).trimmingCharacters(in: .whitespaces)
++            switch key {
++            case "package": c.package = value
++            case "version": c.version = value
++            case "architecture": c.architecture = value
++            case "depends":
++                c.depends = value.split(separator: ",").map {
++                    $0.split(separator: "|").first?.trimmingCharacters(in: .whitespaces) ?? ""
++                }.filter { !$0.isEmpty }
++            case "description": c.description = value
++            default: break
++            }
++        }
++        return c
++    }
++
++    /// Extract a .deb into a temporary directory, parse control and collect Mach-O tweaks.
++    static func inspect(_ debURL: URL, progress: Progress? = nil) throws -> (temp: URL, result: Result) {
++        let fm = FileManager.default
++        let temp = fm.temporaryDirectory.appendingPathComponent("lc-deb-" + UUID().uuidString)
++        try fm.createDirectory(at: temp, withIntermediateDirectories: true)
++        let p = progress ?? Progress()
++        guard extract(debURL.path, temp.path, p) == 0 else {
++            throw NSError(domain: "TweakDebImporter", code: 1,
++                          userInfo: [NSLocalizedDescriptionKey: "Failed to extract .deb"])
++        }
++
++        // Locate control.tar.* and data.tar.* among extracted members.
++        let all = try fm.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil)
++        func find(_ prefix: String) -> URL? {
++            all.first { $0.lastPathComponent.hasPrefix(prefix) }
++        }
++        guard let controlTar = find("control.tar") else {
++            throw NSError(domain: "TweakDebImporter", code: 2,
++                          userInfo: [NSLocalizedDescriptionKey: "control.tar not found"])
++        }
++        guard let dataTar = find("data.tar") else {
++            throw NSError(domain: "TweakDebImporter", code: 3,
++                          userInfo: [NSLocalizedDescriptionKey: "data.tar not found"])
++        }
++
++        let controlDir = temp.appendingPathComponent("_control")
++        let dataDir = temp.appendingPathComponent("_data")
++        try fm.createDirectory(at: controlDir, withIntermediateDirectories: true)
++        try fm.createDirectory(at: dataDir, withIntermediateDirectories: true)
++        guard extract(controlTar.path, controlDir.path, Progress()) == 0 else {
++            throw NSError(domain: "TweakDebImporter", code: 4,
++                          userInfo: [NSLocalizedDescriptionKey: "Failed to extract control.tar"])
++        }
++        guard extract(dataTar.path, dataDir.path, Progress()) == 0 else {
++            throw NSError(domain: "TweakDebImporter", code: 5,
++                          userInfo: [NSLocalizedDescriptionKey: "Failed to extract data.tar"])
++        }
++
++        // Find ./control or DEBIAN/control.
++        let candidates = [controlDir.appendingPathComponent("control"),
++                          controlDir.appendingPathComponent("DEBIAN/control")]
++        guard let controlURL = candidates.first(where: { fm.fileExists(atPath: $0.path) }) else {
++            throw NSError(domain: "TweakDebImporter", code: 6,
++                          userInfo: [NSLocalizedDescriptionKey: "control file not found"])
++        }
++        let control = parseControl(try String(contentsOf: controlURL, encoding: .utf8))
++
++        // Collect dylibs and framework executables.
++        var binaries: [URL] = []
++        if let enumerator = fm.enumerator(at: dataDir, includingPropertiesForKeys: nil) {
++            for case let fileURL as URL in enumerator {
++                let name = fileURL.lastPathComponent
++                if name.hasSuffix(".dylib") {
++                    binaries.append(fileURL)
++                } else if name.hasSuffix(".framework") {
++                    let exec = name.dropLast(".framework".count)
++                    let exeURL = fileURL.appendingPathComponent(String(exec))
++                    if fm.fileExists(atPath: exeURL.path) { binaries.append(exeURL) }
++                }
++            }
++        }
++
++        return (temp, Result(control: control, binaries: binaries))
++    }
++
++    /// Clean up a temporary extraction directory.
++    static func cleanup(_ temp: URL) {
++        try? FileManager.default.removeItem(at: temp)
++    }
++}
+diff --git a/LiveContainerSwiftUI/Utilities/unarchive.m b/LiveContainerSwiftUI/Utilities/unarchive.m
+index 5286f57..271efca 100644
+--- a/LiveContainerSwiftUI/Utilities/unarchive.m
++++ b/LiveContainerSwiftUI/Utilities/unarchive.m
+@@ -26,6 +26,17 @@ copy_data(struct archive *ar, struct archive *aw, NSProgress *progress)
+   }
+ }
+ 
++// Return YES if the archive entry path escapes the extraction directory.
++static BOOL LCEntryPathIsUnsafe(NSString *entryPath)
++{
++    if ([entryPath hasPrefix:@"/"] || [entryPath hasPrefix:@".."]) return YES;
++    NSArray *components = [entryPath pathComponents];
++    for (NSString *component in components) {
++        if ([component isEqualToString:@".."]) return YES;
++    }
++    return NO;
++}
++
+ int extract(NSString* fileToExtract, NSString* extractionPath, NSProgress* progress)
+ {
+     struct archive *a;
+@@ -73,39 +84,59 @@ int extract(NSString* fileToExtract, NSString* extractionPath, NSProgress* progr
+     archive_write_disk_set_options(ext, flags);
+     archive_write_disk_set_standard_lookup(ext);
+ 
++    int failed = 0;
+     while ((r = archive_read_next_header(a, &entry)) != ARCHIVE_EOF) {
+         if (r == ARCHIVE_EOF)
+             break;
+-        if (r < ARCHIVE_OK)
++        if (r < ARCHIVE_WARN) {
+             fprintf(stderr, "%s\n", archive_error_string(a));
+-        if (r < ARCHIVE_WARN)
++            failed = 1;
+             break;
++        }
++        if (r < ARCHIVE_OK)
++            fprintf(stderr, "%s\n", archive_error_string(a));
+         
+-        NSString* currentFile = [NSString stringWithUTF8String:archive_entry_pathname(entry)];
++        const char *rawPath = archive_entry_pathname(entry);
++        NSString* currentFile = rawPath ? [NSString stringWithUTF8String:rawPath] : nil;
++        if (!currentFile || LCEntryPathIsUnsafe(currentFile)) {
++            fprintf(stderr, "Refusing unsafe archive entry: %s\n", rawPath ? rawPath : "(null)");
++            failed = 1;
++            break;
++        }
+         NSString* fullOutputPath = [extractionPath stringByAppendingPathComponent:currentFile];
+-        //printf("extracting %@ to %@\n", currentFile, fullOutputPath);
+         archive_entry_set_pathname(entry, fullOutputPath.fileSystemRepresentation);
+         
+         r = archive_write_header(ext, entry);
++        if (r < ARCHIVE_WARN) {
++            fprintf(stderr, "%s\n", archive_error_string(ext));
++            failed = 1;
++            break;
++        }
+         if (r < ARCHIVE_OK)
+             fprintf(stderr, "%s\n", archive_error_string(ext));
+-        else if (archive_entry_size(entry) > 0) {
++        if (archive_entry_size(entry) > 0) {
+             r = copy_data(a, ext, progress);
+-            if (r < ARCHIVE_OK)
++            if (r < ARCHIVE_WARN) {
+                 fprintf(stderr, "%s\n", archive_error_string(ext));
+-            if (r < ARCHIVE_WARN)
++                failed = 1;
+                 break;
++            }
++            if (r < ARCHIVE_OK)
++                fprintf(stderr, "%s\n", archive_error_string(ext));
+         }
+         r = archive_write_finish_entry(ext);
+-        if (r < ARCHIVE_OK)
++        if (r < ARCHIVE_WARN) {
+             fprintf(stderr, "%s\n", archive_error_string(ext));
+-        if (r < ARCHIVE_WARN)
++            failed = 1;
+             break;
++        }
++        if (r < ARCHIVE_OK)
++            fprintf(stderr, "%s\n", archive_error_string(ext));
+     }
+     archive_read_close(a);
+     archive_read_free(a);
+     archive_write_close(ext);
+     archive_write_free(ext);
+     
+-    return 0;
++    return failed;
+ }
+diff --git a/LiveContainerSwiftUI/Views/LCTweaksView.swift b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+index 23075f1..9d94417 100644
+--- a/LiveContainerSwiftUI/Views/LCTweaksView.swift
++++ b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+@@ -211,7 +211,7 @@ struct LCTweakFolderView : View {
+                 renameFileInput.close(result: "")
+             }
+         )
+-        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, /*.deb*/], multiple: true, callback: { fileUrls in
++        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, .deb], multiple: true, callback: { fileUrls in
+             Task { await startInstallTweak(fileUrls) }
+         }, onDismiss: {
+             choosingTweak = false
+@@ -363,30 +363,51 @@ struct LCTweakFolderView : View {
+         }
+     }
+     
++    private func patchTweakBinary(_ url: URL) {
++        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
++            LCPatchAddRPath(path, header);
++        }
++        // Rewrite rootful CydiaSubstrate load commands to the shared
++        // install name already loaded by TweakLoader (ElleKit).
++        LCReplaceDylibPath(url.path,
++                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
++                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
++        LCReplaceDylibPath(url.path,
++                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
++                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
++    }
++
+     func startInstallTweak(_ urls: [URL]) async {
+         do {
+             let fm = FileManager()
+             // we will sign later before app launch
+             
+             for fileUrl in urls {
+-                // handle deb file
+                 if(!fileUrl.isFileURL) {
+                     throw "lc.tweakView.notFileError %@".localizeWithFormat(fileUrl.lastPathComponent)
+                 }
+-                let toPath = self.baseUrl.appendingPathComponent(fileUrl.lastPathComponent)
+-                try fm.moveItem(at: fileUrl, to: toPath)
+-                LCParseMachO((toPath.path as NSString).utf8String, false) { path, header, _, _ in
+-                    LCPatchAddRPath(path, header);
++
++                if fileUrl.pathExtension.lowercased() == "deb" {
++                    // Extract .deb, patch every tweak binary, then install into Tweaks/.
++                    let inspected = try TweakDebImporter.inspect(fileUrl)
++                    defer { TweakDebImporter.cleanup(inspected.temp) }
++                    errorInfo = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")" +
++                        (inspected.result.control.depends.isEmpty ? "" : "\nDepends: " + inspected.result.control.depends.joined(separator: ", "))
++                    for binary in inspected.result.binaries {
++                        let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
++                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
++                        try fm.moveItem(at: binary, to: dest)
++                        patchTweakBinary(dest)
++                        let isFramework = dest.lastPathComponent.hasSuffix(".framework")
++                        let isTweak = dest.lastPathComponent.hasSuffix(".dylib")
++                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: false, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
++                    }
++                    continue
+                 }
+ 
+-                // Rewrite rootful CydiaSubstrate load commands to the shared
+-                // install name already loaded by TweakLoader (ElleKit).
+-                LCReplaceDylibPath(toPath.path,
+-                                   "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+-                LCReplaceDylibPath(toPath.path,
+-                                   "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                                   "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
++                let toPath = self.baseUrl.appendingPathComponent(fileUrl.lastPathComponent)
++                try fm.moveItem(at: fileUrl, to: toPath)
++                patchTweakBinary(toPath)
+ 
+                 let isFramework = toPath.lastPathComponent.hasSuffix(".framework")
+                 let isTweak = toPath.lastPathComponent.hasSuffix(".dylib")
+diff --git a/TWEAK_RUNTIME_IMPLEMENTATION.md b/TWEAK_RUNTIME_IMPLEMENTATION.md
+index 997e6e6..dee3f41 100644
+--- a/TWEAK_RUNTIME_IMPLEMENTATION.md
++++ b/TWEAK_RUNTIME_IMPLEMENTATION.md
+@@ -210,9 +210,9 @@ hace (`unarchive.m:84-87`).
+ - [x] T2. Llamar a `LCReplaceDylibPath` desde `startInstallTweak` para `.dylib`
+   y ejecutables de `.framework`. **Aceptación:** un tweak simple importado
+   ya no da el error `Library not loaded`.
+-- [ ] T3. Endurecer `extract()`: path traversal / symlinks / códigos de error.
++- [x] T3. Endurecer `extract()`: path traversal / symlinks / códigos de error.
+   **Aceptación:** un `.deb` con `../` no escapa del directorio temporal.
+-- [ ] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
++- [x] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
+   recolectar dylibs, aplicar T1/T2, mover a `Tweaks/`, firmar.
+   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
+ - [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
+-- 
+2.34.1
+

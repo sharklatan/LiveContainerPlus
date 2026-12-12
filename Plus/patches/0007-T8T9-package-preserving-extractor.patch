@@ -1,0 +1,621 @@
+From bac6d2874400478ce578ff4f1d6266004d776d23 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 16:05:26 -0600
+Subject: [PATCH] T8/T9: preserve tweak packages and extract tweaks from an app
+
+---
+ LiveContainer/LCMachOUtils.h                  |   3 +
+ LiveContainer/LCMachOUtils.m                  |  58 ++++-
+ .../Utilities/TweakDebImporter.swift          |  24 +-
+ .../Utilities/TweakExtractor.swift            | 213 ++++++++++++++++++
+ .../Utilities/TweakMachOPatcher.swift         |  47 ++++
+ .../Utilities/TweakPackageInventory.swift     |  99 ++++++++
+ .../LCAppBannerViewController.swift           |  10 +
+ LiveContainerSwiftUI/Views/LCTweaksView.swift |  33 +--
+ TWEAK_RUNTIME_IMPLEMENTATION.md               |   3 +
+ 9 files changed, 459 insertions(+), 31 deletions(-)
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakPackageInventory.swift
+
+diff --git a/LiveContainer/LCMachOUtils.h b/LiveContainer/LCMachOUtils.h
+index 2fa6174..8a80900 100644
+--- a/LiveContainer/LCMachOUtils.h
++++ b/LiveContainer/LCMachOUtils.h
+@@ -14,6 +14,9 @@ void LCPatchAddRPath(const char *path, struct mach_header_64 *header);
+ // shared install name. Returns 0 on success, 1 if no matching load command,
+ // 2 if the replacement could not be inserted.
+ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char *newPath);
++NSArray<NSString *> *LCLoadCommandPaths(NSString *path);
++NSString *LCInstallName(NSString *path);
++void LCAddMachORPath(const char *path, const char *rpath);
+ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject);
+ void LCChangeMachOUUID(struct mach_header_64 *header);
+ const uint8_t* LCGetMachOUUID(struct mach_header_64 *header);
+diff --git a/LiveContainer/LCMachOUtils.m b/LiveContainer/LCMachOUtils.m
+index ef1b45b..58802bf 100644
+--- a/LiveContainer/LCMachOUtils.m
++++ b/LiveContainer/LCMachOUtils.m
+@@ -128,7 +128,8 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
+         // First pass: replace in place when the new path fits the existing command.
+         for (int i = 0; i < header->ncmds; i++) {
+             if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
+-                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
++                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB ||
++                command->cmd == LC_ID_DYLIB) {
+                 struct dylib_command *dylib = (struct dylib_command *)command;
+                 char *name = (void *)dylib + dylib->dylib.name.offset;
+                 if (strstr(name, oldPathFragment) != NULL) {
+@@ -197,6 +198,61 @@ int LCReplaceDylibPath(const char *path, const char *oldPathFragment, const char
+     return result;
+ }
+ 
++
++NSArray<NSString *> *LCLoadCommandPaths(NSString *path) {
++    __block NSMutableArray<NSString *> *result = [NSMutableArray array];
++    LCParseMachO(path.fileSystemRepresentation, true, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
++        if (header->cputype != CPU_TYPE_ARM64) return;
++        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
++        struct load_command *command = (struct load_command *)imageHeaderPtr;
++        for (int i = 0; i < header->ncmds; i++) {
++            if (command->cmd == LC_LOAD_DYLIB || command->cmd == LC_LOAD_WEAK_DYLIB ||
++                command->cmd == LC_REEXPORT_DYLIB || command->cmd == LC_LOAD_UPWARD_DYLIB) {
++                struct dylib_command *dylib = (struct dylib_command *)command;
++                char *name = (void *)dylib + dylib->dylib.name.offset;
++                [result addObject:[NSString stringWithUTF8String:name]];
++            }
++            command = (struct load_command *)((void *)command + command->cmdsize);
++        }
++    });
++    return result;
++}
++
++NSString *LCInstallName(NSString *path) {
++    __block NSString *result = nil;
++    LCParseMachO(path.fileSystemRepresentation, true, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
++        if (header->cputype != CPU_TYPE_ARM64) return;
++        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
++        struct load_command *command = (struct load_command *)imageHeaderPtr;
++        for (int i = 0; i < header->ncmds; i++) {
++            if (command->cmd == LC_ID_DYLIB) {
++                struct dylib_command *dylib = (struct dylib_command *)command;
++                char *name = (void *)dylib + dylib->dylib.name.offset;
++                result = [NSString stringWithUTF8String:name];
++            }
++            command = (struct load_command *)((void *)command + command->cmdsize);
++        }
++    });
++    return result;
++}
++
++void LCAddMachORPath(const char *path, const char *rpath) {
++    LCParseMachO(path, false, ^(const char *slicePath, struct mach_header_64 *header, int fd, void* filePtr) {
++        if (header->cputype != CPU_TYPE_ARM64) return;
++        uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
++        struct load_command *command = (struct load_command *)imageHeaderPtr;
++        for (int i = 0; i < header->ncmds; i++) {
++            if (command->cmd == LC_RPATH) {
++                struct rpath_command *rp = (struct rpath_command *)command;
++                char *name = (void *)rp + rp->path.offset;
++                if (strcmp(name, rpath) == 0) return;
++            }
++            command = (struct load_command *)((void *)command + command->cmdsize);
++        }
++        insertRPathCommand(rpath, header);
++    });
++}
++
+ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, bool doInject) {
+     uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
+     int ans = 0;
+diff --git a/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift b/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
+index 84cf7bb..89ede03 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakDebImporter.swift
+@@ -13,7 +13,7 @@ enum TweakDebImporter {
+ 
+     struct Result {
+         let control: Control
+-        let binaries: [URL]
++        let packages: [URL]
+     }
+ 
+     static func parseControl(_ text: String) -> Control {
+@@ -95,22 +95,18 @@ enum TweakDebImporter {
+         }
+         let control = parseControl(try String(contentsOf: controlURL, encoding: .utf8))
+ 
+-        // Collect dylibs and framework executables.
+-        var binaries: [URL] = []
+-        if let enumerator = fm.enumerator(at: dataDir, includingPropertiesForKeys: nil) {
+-            for case let fileURL as URL in enumerator {
+-                let name = fileURL.lastPathComponent
+-                if name.hasSuffix(".dylib") {
+-                    binaries.append(fileURL)
+-                } else if name.hasSuffix(".framework") {
+-                    let exec = name.dropLast(".framework".count)
+-                    let exeURL = fileURL.appendingPathComponent(String(exec))
+-                    if fm.fileExists(atPath: exeURL.path) { binaries.append(exeURL) }
+-                }
++        // Preserve whole .framework/.bundle directories and loose dylibs,
++        // plus the sibling filter plist of each dylib.
++        let items = TweakPackageInventory.scan(root: dataDir)
++        var packages: [URL] = items.map(\.url)
++        for item in items where item.kind == .dylib {
++            let filter = item.url.deletingPathExtension().appendingPathExtension("plist")
++            if fm.fileExists(atPath: filter.path) && !packages.contains(filter) {
++                packages.append(filter)
+             }
+         }
+ 
+-        return (temp, Result(control: control, binaries: binaries))
++        return (temp, Result(control: control, packages: packages))
+     }
+ 
+     /// Clean up a temporary extraction directory.
+diff --git a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+new file mode 100644
+index 0000000..bcddd92
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+@@ -0,0 +1,213 @@
++import UIKit
++
++struct TweakExtractorPrepared: Sendable {
++    let stage: URL
++    let itemNames: [String]
++    let unsigned: [String]
++}
++
++@MainActor
++enum TweakExtractor {
++    private enum Choice { case replace, createNew, cancel }
++
++    private static let denylist: Set<String> = [
++        "CydiaSubstrate.framework", "SideStoreApp.framework", "SideStoreSupport.framework",
++        "LiveContainerShared.framework", "LiveContainerSwiftUI.framework",
++        "TweakLoader.dylib", "TestJITLess.dylib", "CydiaSubstrate"
++    ]
++
++    static func extract(appInfo: LCAppInfo, isShared: Bool) async {
++        guard let bundlePath = appInfo.bundlePath(), !bundlePath.isEmpty else { return }
++        let bundleURL = URL(fileURLWithPath: bundlePath)
++        let bundleID = appInfo.bundleIdentifier() ?? bundleURL.lastPathComponent
++        let existing = appInfo.tweakFolder
++
++        let items = await Task.detached(priority: .userInitiated) {
++            TweakPackageInventory.scan(root: bundleURL)
++        }.value
++        let selected = Self.selectedItems(items)
++        guard !selected.isEmpty else {
++            await presentAlert(title: "Sin tweaks detectados",
++                               message: "No se encontraron dylibs inyectados separables en esta app.")
++            return
++        }
++
++        let base = isShared ? LCPath.lcGroupTweakPath : LCPath.tweakPath
++        let preferred = Self.sanitized((existing?.isEmpty == false) ? existing! : bundleID)
++        var folder = preferred
++        let names = selected.map(\.name).joined(separator: ", ")
++        var mode: Choice = .createNew
++
++        if FileManager.default.fileExists(atPath: base.appendingPathComponent(folder).path) {
++            mode = await promptConflict(names: names, folder: folder)
++            if mode == .cancel { return }
++            if mode == .createNew { folder = Self.uniqueFolder(base: base, preferred: preferred) }
++        } else {
++            let ok = await promptConfirm(names: names, folder: folder)
++            if !ok { return }
++        }
++
++        let dest = base.appendingPathComponent(folder)
++        do {
++            let prepared = try await Task.detached(priority: .userInitiated) {
++                try await Self.prepareStage(items: selected, sourceBundleID: bundleID,
++                                            sourcePath: bundlePath, base: base, folder: folder)
++            }.value
++            try await Task.detached(priority: .userInitiated) {
++                try Self.commitStage(stage: prepared.stage, dest: dest, replace: mode == .replace)
++            }.value
++
++            appInfo.tweakFolder = folder
++            if !DataManager.shared.model.tweakFolderNames.contains(folder) {
++                DataManager.shared.model.tweakFolderNames.append(folder)
++            }
++
++            var message = "Carpeta: \(folder)\nElementos: \(prepared.itemNames.joined(separator: ", "))"
++            if !prepared.unsigned.isEmpty {
++                message += "\n\nSin firmar (configura tu certificado y pulsa Sign):\n" + prepared.unsigned.joined(separator: ", ")
++            }
++            await presentAlert(title: "Tweaks extraídos", message: message)
++        } catch {
++            await presentAlert(title: "Error", message: error.localizedDescription)
++        }
++    }
++
++    nonisolated static func selectedItems(_ items: [TweakPackageInventory.Item]) -> [TweakPackageInventory.Item] {
++        items.filter { item in
++            if denylist.contains(item.name) { return false }
++            if item.isInjected { return true }
++            if item.kind == .bundle {
++                let base = String(item.name.dropLast(7))
++                return items.contains { $0.isInjected && ($0.name == base + ".dylib" || $0.name == base) }
++            }
++            return false
++        }
++    }
++
++    nonisolated static func prepareStage(items: [TweakPackageInventory.Item], sourceBundleID: String,
++                                         sourcePath: String, base: URL, folder: String) async throws -> TweakExtractorPrepared {
++        let fm = FileManager.default
++        let stage = base.appendingPathComponent(".\(folder).extracting-\(UUID().uuidString)")
++        try fm.createDirectory(at: stage, withIntermediateDirectories: true)
++        do {
++            for item in items {
++                let destItem = stage.appendingPathComponent(item.url.lastPathComponent)
++                if fm.fileExists(atPath: destItem.path) { try fm.removeItem(at: destItem) }
++                try fm.copyItem(at: item.url, to: destItem)
++                if item.kind == .dylib {
++                    let filter = item.url.deletingPathExtension().appendingPathExtension("plist")
++                    let fd = stage.appendingPathComponent(filter.lastPathComponent)
++                    if fm.fileExists(atPath: filter.path), !fm.fileExists(atPath: fd.path) {
++                        try fm.copyItem(at: filter, to: fd)
++                    }
++                }
++            }
++            TweakMachOPatcher.patchPackage(at: stage)
++            try await LCUtils.signTweaks(tweakFolderUrl: stage, force: true)
++            let unsigned = TweakPackageInventory.machOFiles(in: stage)
++                .filter { !checkCodeSignature($0.path) }
++                .map(\.lastPathComponent)
++            let manifest: [String: Any] = [
++                "SourceBundleID": sourceBundleID,
++                "SourcePath": sourcePath,
++                "Folder": folder,
++                "ExtractedAt": Date(),
++                "Items": items.map { [
++                    "Name": $0.name,
++                    "Kind": String(describing: $0.kind),
++                    "RelativePath": $0.relativePath,
++                    "InstallName": $0.installName ?? "",
++                    "Injected": $0.isInjected
++                ] }
++            ]
++            let data = try PropertyListSerialization.data(withPropertyList: manifest, format: .xml, options: 0)
++            try data.write(to: stage.appendingPathComponent(".lc-tweak-manifest.plist"))
++            return TweakExtractorPrepared(stage: stage, itemNames: items.map(\.name), unsigned: unsigned)
++        } catch {
++            try? fm.removeItem(at: stage)
++            throw error
++        }
++    }
++
++    nonisolated static func commitStage(stage: URL, dest: URL, replace: Bool) throws {
++        let fm = FileManager.default
++        if replace && fm.fileExists(atPath: dest.path) {
++            let backup = dest.deletingLastPathComponent()
++                .appendingPathComponent(dest.lastPathComponent + ".backup-" + UUID().uuidString)
++            try fm.moveItem(at: dest, to: backup)
++            do {
++                try fm.moveItem(at: stage, to: dest)
++                try? fm.removeItem(at: backup)
++            } catch {
++                try? fm.moveItem(at: backup, to: dest)
++                throw error
++            }
++        } else {
++            try fm.moveItem(at: stage, to: dest)
++        }
++    }
++
++    nonisolated static func sanitized(_ name: String) -> String {
++        let cleaned = name.replacingOccurrences(of: "/", with: "-")
++            .trimmingCharacters(in: .whitespacesAndNewlines)
++        return cleaned.isEmpty ? "tweaks" : cleaned
++    }
++
++    nonisolated static func uniqueFolder(base: URL, preferred: String) -> String {
++        let fm = FileManager.default
++        var candidate = preferred
++        var n = 2
++        while fm.fileExists(atPath: base.appendingPathComponent(candidate).path) {
++            candidate = "\(preferred)-\(n)"
++            n += 1
++        }
++        return candidate
++    }
++
++    @MainActor
++    private static func topViewController() -> UIViewController? {
++        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++        let window = scenes.first(where: { $0.keyWindow != nil })?.keyWindow
++            ?? scenes.flatMap { $0.windows }.first
++        var vc = window?.rootViewController
++        while let presented = vc?.presentedViewController { vc = presented }
++        return vc
++    }
++
++    @MainActor
++    private static func presentAlert(title: String, message: String) async {
++        await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(); return }
++            let ac = UIAlertController(title: title, message: message, preferredStyle: .alert)
++            ac.addAction(UIAlertAction(title: "OK", style: .default) { _ in cont.resume() })
++            vc.present(ac, animated: true)
++        }
++    }
++
++    @MainActor
++    private static func promptConfirm(names: String, folder: String) async -> Bool {
++        await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(returning: false); return }
++            let ac = UIAlertController(title: "Extraer tweaks",
++                                       message: "Se creará la carpeta \(folder) con:\n\(names)",
++                                       preferredStyle: .alert)
++            ac.addAction(UIAlertAction(title: "Extraer", style: .default) { _ in cont.resume(returning: true) })
++            ac.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in cont.resume(returning: false) })
++            vc.present(ac, animated: true)
++        }
++    }
++
++    @MainActor
++    private static func promptConflict(names: String, folder: String) async -> Choice {
++        await withCheckedContinuation { cont in
++            guard let vc = topViewController() else { cont.resume(returning: .cancel); return }
++            let ac = UIAlertController(title: "La carpeta ya existe",
++                                       message: "La carpeta \(folder) ya existe.\n\(names)\n\n¿Reemplazarla (con respaldo) o crear una nueva?",
++                                       preferredStyle: .alert)
++            ac.addAction(UIAlertAction(title: "Reemplazar", style: .destructive) { _ in cont.resume(returning: .replace) })
++            ac.addAction(UIAlertAction(title: "Crear nueva carpeta", style: .default) { _ in cont.resume(returning: .createNew) })
++            ac.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in cont.resume(returning: .cancel) })
++            vc.present(ac, animated: true)
++        }
++    }
++}
+diff --git a/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+new file mode 100644
+index 0000000..522352a
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakMachOPatcher.swift
+@@ -0,0 +1,47 @@
++
++import Foundation
++
++enum TweakMachOPatcher {
++    struct Provider: Sendable {
++        let old: String
++        let new: String
++    }
++
++    static let sharedSubstratePath = "@rpath/CydiaSubstrate.framework/CydiaSubstrate"
++
++    static func newInstallName(for file: URL) -> String {
++        if let fw = file.pathComponents.first(where: { $0.hasSuffix(".framework") }) {
++            return "@rpath/\(fw)/\(file.lastPathComponent)"
++        }
++        return "@rpath/\(file.lastPathComponent)"
++    }
++
++    static func patch(_ url: URL, providers: [Provider] = []) {
++        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
++            LCPatchAddRPath(path, header)
++        }
++        LCAddMachORPath(url.path, "@loader_path/..")
++        LCReplaceDylibPath(url.path,
++                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
++                           sharedSubstratePath)
++        LCReplaceDylibPath(url.path,
++                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
++                           sharedSubstratePath)
++        for provider in providers where provider.old != provider.new {
++            LCReplaceDylibPath(url.path, provider.old, provider.new)
++        }
++    }
++
++    static func patchPackage(at root: URL) {
++        let files = TweakPackageInventory.machOFiles(in: root)
++        var providers: [Provider] = []
++        for file in files {
++            if let old = LCInstallName(file.path), !old.isEmpty {
++                providers.append(Provider(old: old, new: newInstallName(for: file)))
++            }
++        }
++        for file in files {
++            patch(file, providers: providers)
++        }
++    }
++}
+diff --git a/LiveContainerSwiftUI/Utilities/TweakPackageInventory.swift b/LiveContainerSwiftUI/Utilities/TweakPackageInventory.swift
+new file mode 100644
+index 0000000..23c33a0
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakPackageInventory.swift
+@@ -0,0 +1,99 @@
++
++import Foundation
++
++enum TweakPackageInventory {
++    enum Kind: Sendable { case dylib, framework, bundle }
++
++    struct Item: Sendable {
++        let url: URL
++        let relativePath: String
++        let kind: Kind
++        let size: Int64
++        let installName: String?
++        var isInjected: Bool
++        var name: String { url.lastPathComponent }
++    }
++
++    static func isMachO(_ url: URL) -> Bool {
++        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
++        defer { try? handle.close() }
++        guard let data = try? handle.read(upToCount: 4), data.count == 4 else { return false }
++        let b = [UInt8](data)
++        return (b[0] == 0xca && b[1] == 0xfe && b[2] == 0xba && b[3] == 0xbe)
++            || (b[0] == 0xbe && b[1] == 0xba && b[2] == 0xfe && b[3] == 0xca)
++            || (b[0] == 0xcf && b[1] == 0xfa && b[2] == 0xed && b[3] == 0xfe)
++            || (b[0] == 0xfe && b[1] == 0xed && b[2] == 0xfa && b[3] == 0xcf)
++            || (b[0] == 0xce && b[1] == 0xfa && b[2] == 0xed && b[3] == 0xfe)
++            || (b[0] == 0xfe && b[1] == 0xed && b[2] == 0xfa && b[3] == 0xce)
++    }
++
++    static func machOFiles(in root: URL) -> [URL] {
++        let fm = FileManager.default
++        guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) else { return [] }
++        var result: [URL] = []
++        for case let fileURL as URL in enumerator {
++            let isRegular = (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile ?? false
++            if isRegular && isMachO(fileURL) { result.append(fileURL) }
++        }
++        return result.sorted { $0.path < $1.path }
++    }
++
++    static func scan(root: URL) -> [Item] {
++        let fm = FileManager.default
++        var injectedNames = Set<String>()
++        var injectedBases = Set<String>()
++
++        let infoPath = root.appendingPathComponent("Info.plist")
++        if let info = NSDictionary(contentsOf: infoPath),
++           let execName = info["CFBundleExecutable"] as? String {
++            let execURL = root.appendingPathComponent(execName)
++            for path in LCLoadCommandPaths(execURL.path) ?? [] {
++                injectedNames.insert((path as NSString).lastPathComponent)
++                for component in path.split(separator: "/") where component.hasSuffix(".framework") {
++                    injectedNames.insert(String(component))
++                    injectedBases.insert(String(component.dropLast(10)))
++                }
++                injectedBases.insert(String((path as NSString).lastPathComponent).split(separator: ".").first.map(String.init) ?? "")
++            }
++        }
++
++        var items: [Item] = []
++        guard let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return items }
++        for case let fileURL as URL in enumerator {
++            let values = try? fileURL.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
++            let isDir = values?.isDirectory ?? false
++            let name = fileURL.lastPathComponent
++            let rel: String = {
++                let p = fileURL.path
++                if p.hasPrefix(root.path) { return String(p.dropFirst(root.path.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")) }
++                return name
++            }()
++            let size = Int64(values?.fileSize ?? 0)
++
++            if isDir && (name.hasSuffix(".framework") || name.hasSuffix(".bundle")) {
++                let kind: Kind = name.hasSuffix(".framework") ? .framework : .bundle
++                var installName: String? = nil
++                if kind == .framework {
++                    let exec = String(name.dropLast(10))
++                    installName = LCInstallName(fileURL.appendingPathComponent(exec).path)
++                } else if let info = NSDictionary(contentsOf: fileURL.appendingPathComponent("Info.plist")),
++                          let exec = info["CFBundleExecutable"] as? String {
++                    installName = LCInstallName(fileURL.appendingPathComponent(exec).path)
++                }
++                let base = String(name.dropLast(name.hasSuffix(".framework") ? 10 : 7))
++                let injected = injectedNames.contains(name) || injectedNames.contains(base) || injectedBases.contains(base)
++                items.append(Item(url: fileURL, relativePath: rel, kind: kind, size: size, installName: installName, isInjected: injected))
++                enumerator.skipDescendants()
++                continue
++            }
++
++            if !isDir && name.hasSuffix(".dylib") {
++                let base = String(name.dropLast(6))
++                let injected = injectedNames.contains(name) || injectedBases.contains(base)
++                items.append(Item(url: fileURL, relativePath: rel, kind: .dylib, size: size,
++                                  installName: LCInstallName(fileURL.path), isInjected: injected))
++            }
++        }
++        return items.sorted { $0.relativePath < $1.relativePath }
++    }
++}
+diff --git a/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerViewController.swift b/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerViewController.swift
+index 50b8311..d70758c 100644
+--- a/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerViewController.swift
++++ b/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerViewController.swift
+@@ -195,6 +195,16 @@ final class LCAppBannerViewController: UIViewController, UIContextMenuInteractio
+         )
+         sectionChildren.append(addToHomeScreenMenu)
+ 
++        sectionChildren.append(UIAction(
++            title: "Extraer tweaks de esta app",
++            image: UIImage(systemName: "puzzlepiece.extension")
++        ) { [weak self] _ in
++            guard let self else { return }
++            let appInfo = self.configuration.model.appInfo
++            let isShared = self.configuration.model.uiIsShared
++            Task { await TweakExtractor.extract(appInfo: appInfo, isShared: isShared) }
++        })
++
+         sectionChildren.append(UIAction(
+             title: "lc.tabView.settings".loc,
+             image: UIImage(systemName: "gear")
+diff --git a/LiveContainerSwiftUI/Views/LCTweaksView.swift b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+index 9db08fb..640908d 100644
+--- a/LiveContainerSwiftUI/Views/LCTweaksView.swift
++++ b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+@@ -364,17 +364,11 @@ struct LCTweakFolderView : View {
+     }
+     
+     private func patchTweakBinary(_ url: URL) {
+-        LCParseMachO((url.path as NSString).utf8String, false) { path, header, _, _ in
+-            LCPatchAddRPath(path, header);
+-        }
+-        // Rewrite rootful CydiaSubstrate load commands to the shared
+-        // install name already loaded by TweakLoader (ElleKit).
+-        LCReplaceDylibPath(url.path,
+-                           "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
+-        LCReplaceDylibPath(url.path,
+-                           "/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate",
+-                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate")
++        TweakMachOPatcher.patch(url)
++    }
++
++    private func patchTweakPackage(_ url: URL) {
++        TweakMachOPatcher.patchPackage(at: url)
+     }
+ 
+     func startInstallTweak(_ urls: [URL]) async {
+@@ -401,14 +395,21 @@ struct LCTweakFolderView : View {
+                         }
+                     }
+                     errorInfo = info
+-                    for binary in inspected.result.binaries {
+-                        let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
++                    for package in inspected.result.packages {
++                        let dest = self.baseUrl.appendingPathComponent(package.lastPathComponent)
+                         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+-                        try fm.moveItem(at: binary, to: dest)
+-                        patchTweakBinary(dest)
++                        try fm.moveItem(at: package, to: dest)
++                        if !dest.lastPathComponent.hasSuffix(".plist") {
++                            patchTweakPackage(dest)
++                        }
++                        if dest.lastPathComponent.hasSuffix(".plist") {
++                            continue
++                        }
++                        var isDir: ObjCBool = false
++                        _ = fm.fileExists(atPath: dest.path, isDirectory: &isDir)
+                         let isFramework = dest.lastPathComponent.hasSuffix(".framework")
+                         let isTweak = dest.lastPathComponent.hasSuffix(".dylib")
+-                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: false, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
++                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: isDir.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
+                     }
+                     continue
+                 }
+diff --git a/TWEAK_RUNTIME_IMPLEMENTATION.md b/TWEAK_RUNTIME_IMPLEMENTATION.md
+index bcec6e3..19c7c3c 100644
+--- a/TWEAK_RUNTIME_IMPLEMENTATION.md
++++ b/TWEAK_RUNTIME_IMPLEMENTATION.md
+@@ -254,3 +254,6 @@ hace (`unarchive.m:84-87`).
+   o firma OTA.
+ - `git diff` revisado; ningún archivo de la rama actual se modifica en el
+   merge excepto los del pipeline de tweaks.
++
++- [x] T8. Conservación completa de paquetes (.framework/.bundle/recursos) en el importador .deb.
++- [x] T9. Extractor desde el menú contextual de la app: crea/asigna carpeta, pregunta si existe (reemplazar con respaldo / crear nueva), parchea, firma y verifica.
+-- 
+2.34.1
+

@@ -54,6 +54,10 @@ struct LCTweakFolderView : View {
                 fm.fileExists(atPath: fileUrl.path, isDirectory: &isFolder)
                 let isEnabled = !fileName.hasSuffix(LCTweakItem.disabledSuffix)
                 let baseName = isEnabled ? fileName : String(fileName.dropLast(LCTweakItem.disabledSuffix.count))
+                // Shared runtime support copy, not a user tweak: never list it.
+                if baseName == "CydiaSubstrate.framework" {
+                    continue
+                }
                 let isFramework = isFolder.boolValue && baseName.hasSuffix(".framework")
                 let isTweak = !isFolder.boolValue && baseName.hasSuffix(".dylib")
                 tmpTweakItems.append(LCTweakItem(fileUrl: fileUrl, isFolder: isFolder.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: isEnabled))
@@ -211,7 +215,7 @@ struct LCTweakFolderView : View {
                 renameFileInput.close(result: "")
             }
         )
-        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, /*.deb*/], multiple: true, callback: { fileUrls in
+        .betterFileImporter(isPresented: $choosingTweak, types: [.dylib, .lcFramework, .deb], multiple: true, callback: { fileUrls in
             Task { await startInstallTweak(fileUrls) }
         }, onDismiss: {
             choosingTweak = false
@@ -363,21 +367,64 @@ struct LCTweakFolderView : View {
         }
     }
     
+    private var tweaksRoot: URL {
+        baseUrl.lastPathComponent == "Tweaks" ? baseUrl : baseUrl.deletingLastPathComponent()
+    }
+
+    private func patchTweakBinary(_ url: URL) {
+        TweakMachOPatcher.patch(url, tweaksRoot: tweaksRoot)
+    }
+
+    private func patchTweakPackage(_ url: URL) {
+        TweakMachOPatcher.patchPackage(at: url, tweaksRoot: tweaksRoot)
+    }
+
     func startInstallTweak(_ urls: [URL]) async {
         do {
             let fm = FileManager()
             // we will sign later before app launch
             
             for fileUrl in urls {
-                // handle deb file
                 if(!fileUrl.isFileURL) {
                     throw "lc.tweakView.notFileError %@".localizeWithFormat(fileUrl.lastPathComponent)
                 }
+
+                if fileUrl.pathExtension.lowercased() == "deb" {
+                    // Extract .deb, patch every tweak binary, then install into Tweaks/.
+                    let inspected = try TweakDebImporter.inspect(fileUrl)
+                    defer { TweakDebImporter.cleanup(inspected.temp) }
+                    var info = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")"
+                    if !inspected.result.control.depends.isEmpty {
+                        let repoURL = URL(string: "https://havoc.app/")!
+                        if let packages = try? await TweakDependencyResolver.loadRepository(repoURL) {
+                            info += "\n" + TweakDependencyResolver.describe(inspected.result.control.depends, in: packages)
+                        } else {
+                            info += "\nDepends: " + inspected.result.control.depends.joined(separator: ", ") + " (repo unavailable)"
+                        }
+                    }
+                    errorInfo = info
+                    for package in inspected.result.packages {
+                        let dest = self.baseUrl.appendingPathComponent(package.lastPathComponent)
+                        if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                        try fm.moveItem(at: package, to: dest)
+                        if !dest.lastPathComponent.hasSuffix(".plist") {
+                            patchTweakPackage(dest)
+                        }
+                        if dest.lastPathComponent.hasSuffix(".plist") {
+                            continue
+                        }
+                        var isDir: ObjCBool = false
+                        _ = fm.fileExists(atPath: dest.path, isDirectory: &isDir)
+                        let isFramework = dest.lastPathComponent.hasSuffix(".framework")
+                        let isTweak = dest.lastPathComponent.hasSuffix(".dylib")
+                        self.tweakItems.append(LCTweakItem(fileUrl: dest, isFolder: isDir.boolValue, isFramework: isFramework, isTweak: isTweak, isEnabled: true))
+                    }
+                    continue
+                }
+
                 let toPath = self.baseUrl.appendingPathComponent(fileUrl.lastPathComponent)
                 try fm.moveItem(at: fileUrl, to: toPath)
-                LCParseMachO((toPath.path as NSString).utf8String, false) { path, header, _, _ in
-                    LCPatchAddRPath(path, header);
-                }
+                patchTweakBinary(toPath)
 
                 let isFramework = toPath.lastPathComponent.hasSuffix(".framework")
                 let isTweak = toPath.lastPathComponent.hasSuffix(".dylib")
