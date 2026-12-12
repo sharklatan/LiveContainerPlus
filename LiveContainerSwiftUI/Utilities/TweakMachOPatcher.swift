@@ -39,11 +39,28 @@ enum TweakMachOPatcher {
         }
     }
 
+    static func rpathNeeded(for file: URL, tweaksRoot: URL) -> String {
+        let dir = file.deletingLastPathComponent().path
+        let rootPath = tweaksRoot.path
+        var depth = 0
+        if dir.hasPrefix(rootPath) {
+            let rest = String(dir.dropFirst(rootPath.count))
+            depth = rest.split(separator: "/").count
+        }
+        return "@loader_path" + String(repeating: "/..", count: depth)
+    }
+
     static func patch(_ url: URL, tweaksRoot: URL, providers: [Provider] = []) {
         let ref = substrateReference(for: url, tweaksRoot: tweaksRoot)
-        // In-place rewrites only. Appending new load commands (RPATH) is avoided:
-        // the signer may drop commands appended after LC_CODE_SIGNATURE and
-        // writing past the header slack can corrupt section headers.
+        // In-place rewrites only. Appending new load commands after
+        // LC_CODE_SIGNATURE gets dropped by the signer, so: overwrite the
+        // first existing RPATH in place to point at the Tweaks root (where
+        // the single shared CydiaSubstrate.framework copy lives) and rewrite
+        // load commands only when the new path fits the existing buffer.
+        let neededRPath = rpathNeeded(for: url, tweaksRoot: tweaksRoot)
+        if LCReplaceFirstRPath(url.path, neededRPath) != 0 {
+            LCAddMachORPath(url.path, neededRPath)
+        }
         LCReplaceDylibPath(url.path,
                            "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate", ref)
         LCReplaceDylibPath(url.path,
