@@ -117,7 +117,7 @@ def update_json_file_release(repo_url, json_file, latest_release):
     date_string = date_obj.strftime("%d/%m/%y")
     news_entry = {
         "appID": "com.kdt.livecontainer",
-        "caption": "Nueva compilación de LiveContainerPlus disponible.",
+        "caption": "A new LiveContainerPlus build is available.",
         "date": latest_release["published_at"],
         "identifier": news_identifier,
         "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
@@ -270,7 +270,7 @@ def apply_ss_lc_branding(data, repo_url, release, commit_sha="", commit_msg="", 
     tag = release["tag_name"]
     data["news"] = [{
         "appID": "com.kdt.livecontainer",
-        "caption": "Nueva compilación Plus de SharkLatan disponible.",
+        "caption": "A new SharkLatan Plus build is available.",
         "date": release["published_at"],
         "identifier": f"sharklatan-plus-{tag}-{release['id']}",
         "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
@@ -357,7 +357,7 @@ def update_json_file_release_ss_lc(repo_url, json_file, latest_release, is_night
         date_string = date_obj.strftime("%d/%m/%y")
         news_entry = {
             "appID": "com.kdt.livecontainer",
-            "caption": "Nueva compilación de LiveContainerPlus disponible.",
+            "caption": "A new LiveContainerPlus build is available.",
             "date": latest_release["published_at"],
             "identifier": news_identifier,
             "imageURL": "https://raw.githubusercontent.com/sharklatan/LiveContainerPlus/main/screenshots/plus-release.png",
