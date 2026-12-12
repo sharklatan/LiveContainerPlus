@@ -1,8 +1,8 @@
 From f88ae1bae69e72061b14b1d89d0cd1a38860b63c Mon Sep 17 00:00:00 2001
 From: sharklatan <sharklatan@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 22:54:30 -0600
-Subject: [PATCH 3/5] Clear dontInjectTweakLoader when extracting tweaks to an
- app folder
+Subject: [PATCH] Clear dontInjectTweakLoader when extracting tweaks to an app
+ folder
 
 ---
  LiveContainerSwiftUI/Utilities/TweakExtractor.swift | 5 +++++

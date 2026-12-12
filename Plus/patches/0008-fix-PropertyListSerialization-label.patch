@@ -1,0 +1,25 @@
+From 46038393863ee1f8900e0d7559311a46cc7be6bc Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 16:18:45 -0600
+Subject: [PATCH] Fix PropertyListSerialization argument label
+
+---
+ LiveContainerSwiftUI/Utilities/TweakExtractor.swift | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+index bcddd92..5ec5ffb 100644
+--- a/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
++++ b/LiveContainerSwiftUI/Utilities/TweakExtractor.swift
+@@ -120,7 +120,7 @@ enum TweakExtractor {
+                     "Injected": $0.isInjected
+                 ] }
+             ]
+-            let data = try PropertyListSerialization.data(withPropertyList: manifest, format: .xml, options: 0)
++            let data = try PropertyListSerialization.data(fromPropertyList: manifest, format: .xml, options: 0)
+             try data.write(to: stage.appendingPathComponent(".lc-tweak-manifest.plist"))
+             return TweakExtractorPrepared(stage: stage, itemNames: items.map(\.name), unsigned: unsigned)
+         } catch {
+-- 
+2.34.1
+

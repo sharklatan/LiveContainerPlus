@@ -1,0 +1,78 @@
+From 55e74a102c370bd8c94b644d383b5d9f2c385e78 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 13:40:18 -0600
+Subject: [PATCH] Declare .deb UTI so file picker exposes Debian packages
+
+---
+ LiveContainer/Info.plist | 33 +++++++++++++++++++++++++++------
+ 1 file changed, 27 insertions(+), 6 deletions(-)
+
+diff --git a/LiveContainer/Info.plist b/LiveContainer/Info.plist
+index 146705d..3813102 100644
+--- a/LiveContainer/Info.plist
++++ b/LiveContainer/Info.plist
+@@ -2,10 +2,12 @@
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>BGTaskSchedulerPermittedIdentifiers</key>
++	<array>
++		<string>com.kdt.livecontainer.bgtask.*</string>
++	</array>
+ 	<key>CADisableMinimumFrameDurationOnPhone</key>
+ 	<true/>
+-	<key>MusicHapticsSupported</key>
+-	<true/>
+ 	<key>CFBundleDisplayName</key>
+ 	<string>LiveContainer</string>
+ 	<key>CFBundleDocumentTypes</key>
+@@ -80,6 +82,8 @@
+ 	</array>
+ 	<key>LSSupportsOpeningDocumentsInPlace</key>
+ 	<true/>
++	<key>MusicHapticsSupported</key>
++	<true/>
+ 	<key>NFCReaderUsageDescription</key>
+ 	<string>The guest app is requesting for this permission.</string>
+ 	<key>NSAlarmKitUsageDescription</key>
+@@ -226,10 +230,6 @@
+ 		<string>voip</string>
+ 		<string>processing</string>
+ 	</array>
+-	<key>BGTaskSchedulerPermittedIdentifiers</key>
+-	<array>
+-		<string>com.kdt.livecontainer.bgtask.*</string>
+-	</array>
+ 	<key>UIDeviceFamily</key>
+ 	<array>
+ 		<integer>1</integer>
+@@ -329,5 +329,26 @@
+ 	</array>
+ 	<key>UISupportsDocumentBrowser</key>
+ 	<true/>
++	<key>UTExportedTypeDeclarations</key>
++	<array>
++		<dict>
++			<key>UTTypeConformsTo</key>
++			<array>
++				<string>public.data</string>
++				<string>public.archive</string>
++			</array>
++			<key>UTTypeDescription</key>
++			<string>Debian package</string>
++			<key>UTTypeIdentifier</key>
++			<string>com.sharklatan.livecontainer.deb</string>
++			<key>UTTypeTagSpecification</key>
++			<dict>
++				<key>public.filename-extension</key>
++				<array>
++					<string>deb</string>
++				</array>
++			</dict>
++		</dict>
++	</array>
+ </dict>
+ </plist>
+-- 
+2.34.1
+

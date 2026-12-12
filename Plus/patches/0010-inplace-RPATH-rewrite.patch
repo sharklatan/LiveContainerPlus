@@ -1,8 +1,8 @@
 From 078757f9748698ad6d3d450f20ea06edd0681900 Mon Sep 17 00:00:00 2001
 From: sharklatan <sharklatan@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 22:50:24 -0600
-Subject: [PATCH 2/5] Rewrite existing RPATH in place to Tweaks root; never
- append commands
+Subject: [PATCH] Rewrite existing RPATH in place to Tweaks root; never append
+ commands
 
 ---
  LiveContainer/LCMachOUtils.h                  |  1 +

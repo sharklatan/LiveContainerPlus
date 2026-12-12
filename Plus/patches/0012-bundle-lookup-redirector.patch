@@ -1,7 +1,7 @@
 From 1905fd6ae559ffd4bbe8098c5c400318ac92a659 Mon Sep 17 00:00:00 2001
 From: sharklatan <sharklatan@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 23:01:35 -0600
-Subject: [PATCH 4/5] Redirect tweak bundle lookups to the Tweaks folder
+Subject: [PATCH] Redirect tweak bundle lookups to the Tweaks folder
 
 ---
  TweakLoader/TweakLoader.m | 105 ++++++++++++++++++++++++++++++++++++++

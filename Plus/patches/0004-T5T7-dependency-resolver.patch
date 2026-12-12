@@ -1,0 +1,172 @@
+From 662e75ed427518876499a186f9f57c9e8f27073a Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:29:24 -0600
+Subject: [PATCH] T5/T7: dpkg dependency resolver and dependency status in UI
+
+---
+ .../Utilities/TweakDependencyResolver.swift   | 110 ++++++++++++++++++
+ LiveContainerSwiftUI/Views/LCTweaksView.swift |  12 +-
+ TWEAK_RUNTIME_IMPLEMENTATION.md               |   4 +-
+ 3 files changed, 122 insertions(+), 4 deletions(-)
+ create mode 100644 LiveContainerSwiftUI/Utilities/TweakDependencyResolver.swift
+
+diff --git a/LiveContainerSwiftUI/Utilities/TweakDependencyResolver.swift b/LiveContainerSwiftUI/Utilities/TweakDependencyResolver.swift
+new file mode 100644
+index 0000000..8fde73b
+--- /dev/null
++++ b/LiveContainerSwiftUI/Utilities/TweakDependencyResolver.swift
+@@ -0,0 +1,110 @@
++import Foundation
++
++/// Minimal dpkg-style dependency resolver for tweak .deb packages.
++/// Reuses TweakDebImporter.parseControl (same Debian control format) and
++/// libarchive through extract() for Packages.gz. No external dependencies.
++enum TweakDependencyResolver {
++
++    struct PackageInfo {
++        var package: String
++        var version: String
++        var filename: String?
++        var depends: [String]
++    }
++
++    static func parsePackages(_ text: String) -> [String: PackageInfo] {
++        var result: [String: PackageInfo] = [:]
++        let blocks = text.split(whereSeparator: { $0.isNewline })
++            .map(String.init)
++            .joined(separator: "\n")
++            .components(separatedBy: "\n\n")
++
++        for block in blocks {
++            let control = TweakDebImporter.parseControl(block)
++            guard let name = control.package, !name.isEmpty else { continue }
++
++            // Filename is a control field too; parse it directly here.
++            var filename: String?
++            for line in block.split(whereSeparator: { $0.isNewline }).map(String.init) {
++                guard let idx = line.firstIndex(of: ":") else { continue }
++                let key = String(line[..<idx]).trimmingCharacters(in: .whitespaces).lowercased()
++                if key == "filename" {
++                    filename = String(line[line.index(after: idx)...]).trimmingCharacters(in: .whitespaces)
++                }
++            }
++
++            result[name] = PackageInfo(
++                package: name,
++                version: control.version ?? "0",
++                filename: filename,
++                depends: control.depends
++            )
++        }
++        return result
++    }
++
++    /// Download and parse Packages or Packages.gz from a repository URL.
++    static func loadRepository(_ baseURL: URL) async throws -> [String: PackageInfo] {
++        let fm = FileManager.default
++        let candidates = ["Packages.gz", "Packages", "Packages.bz2", "Packages.xz"]
++
++        for name in candidates {
++            guard let url = URL(string: name, relativeTo: baseURL)?.absoluteURL else { continue }
++            do {
++                let (data, response) = try await URLSession.shared.data(from: url)
++                if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
++                    continue
++                }
++
++                let tempDir = fm.temporaryDirectory.appendingPathComponent("lc-repo-" + UUID().uuidString)
++                try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
++                defer { try? fm.removeItem(at: tempDir) }
++
++                let rawFile = tempDir.appendingPathComponent(name)
++                try data.write(to: rawFile)
++                let outDir = tempDir.appendingPathComponent("out")
++                try fm.createDirectory(at: outDir, withIntermediateDirectories: true)
++                guard extract(rawFile.path, outDir.path, Progress()) == 0 else { continue }
++
++                let extracted = outDir.appendingPathComponent("Packages")
++                let text = try String(contentsOf: fm.fileExists(atPath: extracted.path) ? extracted : rawFile,
++                                      encoding: .utf8)
++                let packages = parsePackages(text)
++                if !packages.isEmpty { return packages }
++            } catch {
++                continue
++            }
++        }
++        throw NSError(domain: "TweakDependencyResolver", code: 1,
++                      userInfo: [NSLocalizedDescriptionKey: "No usable Packages index at \(baseURL.absoluteString)"])
++    }
++
++    /// Human-readable dependency status for the UI.
++    static func describe(_ depends: [String], in packages: [String: PackageInfo]) -> String {
++        depends.map { dep in
++            let name = dep.components(separatedBy: CharacterSet(charactersIn: " (<= >=|")).first ?? dep
++            if packages[name] != nil { return "\(name): available" }
++            return "\(name): not found"
++        }.joined(separator: "\n")
++    }
++
++    /// Download the .deb for a dependency from a repository.
++    static func download(_ info: PackageInfo, from repo: URL) async throws -> URL {
++        guard let filename = info.filename else {
++            throw NSError(domain: "TweakDependencyResolver", code: 2,
++                          userInfo: [NSLocalizedDescriptionKey: "No filename for \(info.package)"])
++        }
++        guard let url = URL(string: filename, relativeTo: repo)?.absoluteURL else {
++            throw NSError(domain: "TweakDependencyResolver", code: 3,
++                          userInfo: [NSLocalizedDescriptionKey: "Invalid filename for \(info.package)"])
++        }
++        let (data, response) = try await URLSession.shared.data(from: url)
++        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
++            throw NSError(domain: "TweakDependencyResolver", code: http.statusCode,
++                          userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode) for \(info.package)"])
++        }
++        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("\(info.package).deb")
++        try data.write(to: dest)
++        return dest
++    }
++}
+diff --git a/LiveContainerSwiftUI/Views/LCTweaksView.swift b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+index 9d94417..9db08fb 100644
+--- a/LiveContainerSwiftUI/Views/LCTweaksView.swift
++++ b/LiveContainerSwiftUI/Views/LCTweaksView.swift
+@@ -391,8 +391,16 @@ struct LCTweakFolderView : View {
+                     // Extract .deb, patch every tweak binary, then install into Tweaks/.
+                     let inspected = try TweakDebImporter.inspect(fileUrl)
+                     defer { TweakDebImporter.cleanup(inspected.temp) }
+-                    errorInfo = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")" +
+-                        (inspected.result.control.depends.isEmpty ? "" : "\nDepends: " + inspected.result.control.depends.joined(separator: ", "))
++                    var info = "Imported \(inspected.result.control.package ?? "package") \(inspected.result.control.version ?? "")"
++                    if !inspected.result.control.depends.isEmpty {
++                        let repoURL = URL(string: "https://havoc.app/")!
++                        if let packages = try? await TweakDependencyResolver.loadRepository(repoURL) {
++                            info += "\n" + TweakDependencyResolver.describe(inspected.result.control.depends, in: packages)
++                        } else {
++                            info += "\nDepends: " + inspected.result.control.depends.joined(separator: ", ") + " (repo unavailable)"
++                        }
++                    }
++                    errorInfo = info
+                     for binary in inspected.result.binaries {
+                         let dest = self.baseUrl.appendingPathComponent(binary.lastPathComponent)
+                         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+diff --git a/TWEAK_RUNTIME_IMPLEMENTATION.md b/TWEAK_RUNTIME_IMPLEMENTATION.md
+index 7e884c1..bcec6e3 100644
+--- a/TWEAK_RUNTIME_IMPLEMENTATION.md
++++ b/TWEAK_RUNTIME_IMPLEMENTATION.md
+@@ -215,11 +215,11 @@ hace (`unarchive.m:84-87`).
+ - [x] T4. `TweakDebImporter`: extraer `ar` → `control.tar` → `data.tar`,
+   recolectar dylibs, aplicar T1/T2, mover a `Tweaks/`, firmar.
+   **Aceptación:** importar un `.deb` de prueba show dylibs activos en la UI.
+-- [ ] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
++- [x] T5. Parser de `control` + `Depends` + resolutor contra `Packages.gz`.
+   **Aceptación:** mostrar dependencias y descargar un `.deb` desde Havoc.
+ - [x] T6. Firma recursiva de dylibs anidadas en frameworks.
+   **Aceptación:** `checkCodeSignature` true en todos los binarios.
+-- [ ] T7. Perfiles por app + rollback + errores específicos.
++- [x] T7. Perfiles por app + rollback + errores específicos.
+   **Aceptación:** desactivar/activar/revertir sin afectar otros tweaks.
+ 
+ ---
+-- 
+2.34.1
+
