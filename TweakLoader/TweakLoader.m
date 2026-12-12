@@ -54,6 +54,11 @@ static NSString *LCFindTweakResource(NSString *filename) {
     return nil;
 }
 
+@interface NSFileManager (LCTweakFileRedirect)
+- (BOOL)lc_fileExistsAtPath:(NSString *)path;
+- (NSArray<NSString *> *)lc_contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
+@end
+
 @interface NSBundle (LCTweakBundleRedirect)
 + (instancetype)lc_bundleWithPath:(NSString *)path;
 - (instancetype)lc_initWithPath:(NSString *)path;
@@ -83,6 +88,26 @@ static NSString *LCFindTweakResource(NSString *filename) {
 }
 @end
 
+
+@implementation NSFileManager (LCTweakFileRedirect)
+- (BOOL)lc_fileExistsAtPath:(NSString *)path {
+    NSString *mapped = LCRedirectBundlePath(path);
+    if (![mapped isEqualToString:path] && [self lc_fileExistsAtPath:mapped]) {
+        return YES;
+    }
+    return [self lc_fileExistsAtPath:path];
+}
+- (NSArray<NSString *> *)lc_contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error {
+    NSArray *result = [self lc_contentsOfDirectoryAtPath:path error:error];
+    if (result) return result;
+    NSString *mapped = LCRedirectBundlePath(path);
+    if (![mapped isEqualToString:path]) {
+        return [self lc_contentsOfDirectoryAtPath:mapped error:error];
+    }
+    return result;
+}
+@end
+
 static void LCInstallBundleRedirector(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -102,6 +127,15 @@ static void LCInstallBundleRedirector(void) {
         Method g = class_getInstanceMethod(cls, @selector(pathForResource:ofType:));
         Method h = class_getInstanceMethod(cls, @selector(lc_pathForResource:ofType:));
         if (g && h) method_exchangeImplementations(g, h);
+
+        Class fmCls = NSFileManager.class;
+        Method i1 = class_getInstanceMethod(fmCls, @selector(fileExistsAtPath:));
+        Method i2 = class_getInstanceMethod(fmCls, @selector(lc_fileExistsAtPath:));
+        if (i1 && i2) method_exchangeImplementations(i1, i2);
+
+        Method j1 = class_getInstanceMethod(fmCls, @selector(contentsOfDirectoryAtPath:error:));
+        Method j2 = class_getInstanceMethod(fmCls, @selector(lc_contentsOfDirectoryAtPath:error:));
+        if (j1 && j2) method_exchangeImplementations(j1, j2);
     });
 }
 
