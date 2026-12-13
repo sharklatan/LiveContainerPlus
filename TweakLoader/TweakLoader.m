@@ -279,7 +279,9 @@ static void TweakLoaderConstructor() {
         NSNumber *isDir = nil;
         [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
         if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
-            loadTweaksRecursively(fileURL, errors);
+            // Profile/package folders under the global root belong to the
+            // apps that select them; load them from the selected tweak
+            // folder below, never globally into every guest app.
             continue;
         }
         NSString *error = loadTweakAtURL(fileURL);
