@@ -528,6 +528,7 @@ struct LCSettingsView: View {
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.removeAllDeliveredNotifications()
         notificationCenter.removeAllPendingNotificationRequests()
+        LCUtils.appGroupUserDefault.removeObject(forKey: "LCPerAppBadges")
         if #available(iOS 16.0, *) {
             notificationCenter.setBadgeCount(0)
         } else {

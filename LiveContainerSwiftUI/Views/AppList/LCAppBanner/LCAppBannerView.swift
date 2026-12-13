@@ -21,6 +21,7 @@ final class LCAppBannerRootView: UIView {
     private let jitBadge = LCAppBannerBadgeView(symbolName: "bolt.fill")
     private let lockBadge = LCAppBannerBadgeView(symbolName: "lock.fill")
     private let bit32Badge = LCAppBannerBadgeView(text: "32")
+    private let notifBadge = LCAppBannerBadgeView(text: "")
     private let nameSpacer = UIView()
     private let nameStack = UIStackView()
     private let detailStack = UIStackView()
@@ -75,6 +76,7 @@ final class LCAppBannerRootView: UIView {
         nameStack.addArrangedSubview(jitBadge)
         nameStack.addArrangedSubview(bit32Badge)
         nameStack.addArrangedSubview(lockBadge)
+        nameStack.addArrangedSubview(notifBadge)
         nameStack.addArrangedSubview(nameSpacer)
 
         detailStack.translatesAutoresizingMaskIntoConstraints = false
@@ -155,6 +157,17 @@ final class LCAppBannerRootView: UIView {
         lockBadge.backgroundColor = UIColor(named: "BadgeColor") ?? .systemOrange
         bit32Badge.isHidden = !model.uiIs32bit
         bit32Badge.backgroundColor = UIColor(named: "32BitBadgeColor") ?? .systemBlue
+        let badgeStore = LCUtils.appGroupUserDefault.dictionary(forKey: "LCPerAppBadges")
+        func storedBadgeCount(for key: String?) -> Int {
+            guard let key, !key.isEmpty, let raw = badgeStore?[key] else { return 0 }
+            return (raw as? NSNumber)?.intValue ?? (raw as? Int) ?? 0
+        }
+        let badgeCount = storedBadgeCount(for: appInfo.dataUUID) != 0
+            ? storedBadgeCount(for: appInfo.dataUUID)
+            : storedBadgeCount(for: model.uiSelectedContainer?.folderName)
+        notifBadge.isHidden = badgeCount <= 0
+        notifBadge.updateText(badgeCount > 99 ? "99+" : "\(badgeCount)")
+        notifBadge.backgroundColor = .systemRed
 
         visualBackgroundView.backgroundColor = dynamicColors
             ? mainColor.withAlphaComponent(0.5)
@@ -169,6 +182,9 @@ final class LCAppBannerRootView: UIView {
         var accessibilityParts = [model.displayName, "\(model.version) - \(model.bundleIdentifier)"]
         if !model.uiRemark.isEmpty {
             accessibilityParts.append(model.uiRemark)
+        }
+        if badgeCount > 0 {
+            accessibilityParts.append("\(badgeCount) notifications")
         }
         accessibilityParts.append(model.uiSelectedContainer?.name ?? "lc.appBanner.noDataFolder".loc)
         detailStack.accessibilityLabel = accessibilityParts.joined(separator: ", ")
@@ -262,6 +278,11 @@ final class LCAppBannerRootView: UIView {
 
 private final class LCAppBannerBadgeView: UIView {
     private let contentView: UIView
+    private var textLabel: UILabel?
+
+    func updateText(_ text: String) {
+        textLabel?.text = text
+    }
 
     convenience init(symbolName: String) {
         let imageView = UIImageView(image: UIImage(
@@ -280,6 +301,7 @@ private final class LCAppBannerBadgeView: UIView {
         label.font = .systemFont(ofSize: 8)
         label.textAlignment = .center
         self.init(contentView: label)
+        textLabel = label
     }
 
     private init(contentView: UIView) {
@@ -301,7 +323,7 @@ private final class LCAppBannerBadgeView: UIView {
         contentView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(contentView)
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 16),
+            widthAnchor.constraint(greaterThanOrEqualToConstant: 16),
             heightAnchor.constraint(equalToConstant: 16),
             contentView.leadingAnchor.constraint(equalTo: leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: trailingAnchor),
