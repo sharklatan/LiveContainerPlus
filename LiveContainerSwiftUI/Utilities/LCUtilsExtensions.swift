@@ -39,6 +39,16 @@ extension LCUtils {
         for case let fileURL as URL in enumerator {
             let name = fileURL.lastPathComponent
             if name.hasPrefix(".") { continue }
+            // The original top-level signing used attributesOfItem, which
+            // does not follow symlinks: TweakLoader.dylib in the Tweaks
+            // root is a symlink into the app bundle (created at bootstrap)
+            // and must never be re-signed through the link. Same for any
+            // other symlinked binary/framework (e.g. shared substrate).
+            if name == "TweakLoader.dylib" { continue }
+            if (try? fileURL.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true {
+                enumerator.skipDescendants()
+                continue
+            }
             let isDir = (try? fileURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
             let baseName = name.hasSuffix(".disabled") ? String(name.dropLast(".disabled".count)) : name
             if isDir {
