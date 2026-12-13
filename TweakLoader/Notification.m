@@ -32,7 +32,7 @@ static NSInteger LCBadgeRecord(NSString *key, NSInteger value) {
     if (!key) return value;
     NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
     if (!defaults) return value;
-    NSMutableDictionary *store = [NSMutableDictionary dictionaryWithDictionary:defaults[LCBadgeStoreKey] ?: @{}];
+    NSMutableDictionary *store = [NSMutableDictionary dictionaryWithDictionary:[defaults objectForKey:LCBadgeStoreKey] ?: @{}];
     if (value > 0) store[key] = @(value); else [store removeObjectForKey:key];
     [defaults setObject:store forKey:LCBadgeStoreKey];
     NSInteger total = 0;
@@ -60,7 +60,7 @@ static void LCAddRequestHook(id self, SEL cmd, UNNotificationRequest *request, v
 static void LCInstallBadgeHooks(void) {
     Method setBadge = class_getInstanceMethod([UIApplication class], @selector(setApplicationIconBadgeNumber:));
     if (setBadge) origSetBadgeImp = method_setImplementation(setBadge, (IMP)LCSetBadgeHook);
-    Method addRequest = class_getInstanceMethod([UNUserNotificationCenter class], @selector(addRequest:withCompletionHandler:));
+    Method addRequest = class_getInstanceMethod([UNUserNotificationCenter class], NSSelectorFromString(@"addRequest:withCompletionHandler:"));
     if (addRequest) origAddRequestImp = method_setImplementation(addRequest, (IMP)LCAddRequestHook);
 }
 
