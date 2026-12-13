@@ -1,0 +1,178 @@
+From d51ca5fb62f5fee17fcb35c73c7806057b6b9b06 Mon Sep 17 00:00:00 2001
+From: sharklatan <sharklatan@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 23:42:47 -0600
+Subject: [PATCH] Attribute notification badge to each guest app in the app
+ list
+
+---
+ .../AppList/LCAppBanner/LCAppBannerView.swift | 24 ++++++++-
+ .../Views/Settings/LCSettingsView.swift       |  1 +
+ TweakLoader/Notification.m                    | 54 +++++++++++++++++++
+ 3 files changed, 78 insertions(+), 1 deletion(-)
+
+diff --git a/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerView.swift b/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerView.swift
+index f8312a5..a4c7bba 100644
+--- a/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerView.swift
++++ b/LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerView.swift
+@@ -21,6 +21,7 @@ final class LCAppBannerRootView: UIView {
+     private let jitBadge = LCAppBannerBadgeView(symbolName: "bolt.fill")
+     private let lockBadge = LCAppBannerBadgeView(symbolName: "lock.fill")
+     private let bit32Badge = LCAppBannerBadgeView(text: "32")
++    private let notifBadge = LCAppBannerBadgeView(text: "")
+     private let nameSpacer = UIView()
+     private let nameStack = UIStackView()
+     private let detailStack = UIStackView()
+@@ -75,6 +76,7 @@ final class LCAppBannerRootView: UIView {
+         nameStack.addArrangedSubview(jitBadge)
+         nameStack.addArrangedSubview(bit32Badge)
+         nameStack.addArrangedSubview(lockBadge)
++        nameStack.addArrangedSubview(notifBadge)
+         nameStack.addArrangedSubview(nameSpacer)
+ 
+         detailStack.translatesAutoresizingMaskIntoConstraints = false
+@@ -155,6 +157,17 @@ final class LCAppBannerRootView: UIView {
+         lockBadge.backgroundColor = UIColor(named: "BadgeColor") ?? .systemOrange
+         bit32Badge.isHidden = !model.uiIs32bit
+         bit32Badge.backgroundColor = UIColor(named: "32BitBadgeColor") ?? .systemBlue
++        let badgeStore = LCUtils.appGroupUserDefault.dictionary(forKey: "LCPerAppBadges")
++        func storedBadgeCount(for key: String?) -> Int {
++            guard let key, !key.isEmpty, let raw = badgeStore?[key] else { return 0 }
++            return (raw as? NSNumber)?.intValue ?? (raw as? Int) ?? 0
++        }
++        let badgeCount = storedBadgeCount(for: appInfo.dataUUID) != 0
++            ? storedBadgeCount(for: appInfo.dataUUID)
++            : storedBadgeCount(for: model.uiSelectedContainer?.folderName)
++        notifBadge.isHidden = badgeCount <= 0
++        notifBadge.updateText(badgeCount > 99 ? "99+" : "\(badgeCount)")
++        notifBadge.backgroundColor = .systemRed
+ 
+         visualBackgroundView.backgroundColor = dynamicColors
+             ? mainColor.withAlphaComponent(0.5)
+@@ -170,6 +183,9 @@ final class LCAppBannerRootView: UIView {
+         if !model.uiRemark.isEmpty {
+             accessibilityParts.append(model.uiRemark)
+         }
++        if badgeCount > 0 {
++            accessibilityParts.append("\(badgeCount) notifications")
++        }
+         accessibilityParts.append(model.uiSelectedContainer?.name ?? "lc.appBanner.noDataFolder".loc)
+         detailStack.accessibilityLabel = accessibilityParts.joined(separator: ", ")
+     }
+@@ -262,6 +278,11 @@ final class LCAppBannerRootView: UIView {
+ 
+ private final class LCAppBannerBadgeView: UIView {
+     private let contentView: UIView
++    private var textLabel: UILabel?
++
++    func updateText(_ text: String) {
++        textLabel?.text = text
++    }
+ 
+     convenience init(symbolName: String) {
+         let imageView = UIImageView(image: UIImage(
+@@ -280,6 +301,7 @@ private final class LCAppBannerBadgeView: UIView {
+         label.font = .systemFont(ofSize: 8)
+         label.textAlignment = .center
+         self.init(contentView: label)
++        textLabel = label
+     }
+ 
+     private init(contentView: UIView) {
+@@ -301,7 +323,7 @@ private final class LCAppBannerBadgeView: UIView {
+         contentView.translatesAutoresizingMaskIntoConstraints = false
+         addSubview(contentView)
+         NSLayoutConstraint.activate([
+-            widthAnchor.constraint(equalToConstant: 16),
++            widthAnchor.constraint(greaterThanOrEqualToConstant: 16),
+             heightAnchor.constraint(equalToConstant: 16),
+             contentView.leadingAnchor.constraint(equalTo: leadingAnchor),
+             contentView.trailingAnchor.constraint(equalTo: trailingAnchor),
+diff --git a/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift b/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
+index c0facd1..087e333 100644
+--- a/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
++++ b/LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift
+@@ -528,6 +528,7 @@ struct LCSettingsView: View {
+         let notificationCenter = UNUserNotificationCenter.current()
+         notificationCenter.removeAllDeliveredNotifications()
+         notificationCenter.removeAllPendingNotificationRequests()
++        LCUtils.appGroupUserDefault.removeObject(forKey: "LCPerAppBadges")
+         if #available(iOS 16.0, *) {
+             notificationCenter.setBadgeCount(0)
+         } else {
+diff --git a/TweakLoader/Notification.m b/TweakLoader/Notification.m
+index 05ee995..d7f36d6 100644
+--- a/TweakLoader/Notification.m
++++ b/TweakLoader/Notification.m
+@@ -5,15 +5,69 @@
+ //  Created by s s on 2025/7/21.
+ //
+ 
++#import <UIKit/UIKit.h>
++#import <objc/runtime.h>
+ #import "UserNotifications/UserNotifications.h"
+ #import "../LiveContainer/utils.h"
+ @interface UNUserNotificationCenter(private)
+ @property (nonatomic, copy) NSString *bundleIdentifier;
+ @end
+ 
++// Per-guest-app badge attribution: LiveContainer's icon shows the total,
++// but each guest only reports its own number. Record each guest's badge
++// in the shared defaults (keyed by its data container UUID) so the app
++// list can show which app the notifications belong to, and keep the
++// system badge set to the sum across guests.
++static NSString * const LCBadgeStoreKey = @"LCPerAppBadges";
++static IMP origSetBadgeImp = NULL;
++static IMP origAddRequestImp = NULL;
++
++static NSString *LCBadgeGuestKey(void) {
++    NSString *key = NSUserDefaults.guestAppInfo[@"LCDataUUID"];
++    if (!key.length) key = NSUserDefaults.lcGuestAppId;
++    return key.length ? key : nil;
++}
++
++static NSInteger LCBadgeRecord(NSString *key, NSInteger value) {
++    if (!key) return value;
++    NSUserDefaults *defaults = NSUserDefaults.lcSharedDefaults;
++    if (!defaults) return value;
++    NSMutableDictionary *store = [NSMutableDictionary dictionaryWithDictionary:defaults[LCBadgeStoreKey] ?: @{}];
++    if (value > 0) store[key] = @(value); else [store removeObjectForKey:key];
++    [defaults setObject:store forKey:LCBadgeStoreKey];
++    NSInteger total = 0;
++    for (NSNumber *n in store.allValues) total += n.integerValue;
++    return total;
++}
++
++static void LCSetBadgeHook(id self, SEL cmd, NSInteger badge) {
++    NSInteger total = LCBadgeRecord(LCBadgeGuestKey(), badge);
++    if (origSetBadgeImp) ((void (*)(id, SEL, NSInteger))origSetBadgeImp)(self, cmd, total);
++}
++
++static void LCAddRequestHook(id self, SEL cmd, UNNotificationRequest *request, void (^handler)(NSError *)) {
++    NSNumber *badge = request.content.badge;
++    if (badge) {
++        NSInteger total = LCBadgeRecord(LCBadgeGuestKey(), badge.integerValue);
++        UIApplication *app = [UIApplication sharedApplication];
++        if (app && origSetBadgeImp) {
++            ((void (*)(id, SEL, NSInteger))origSetBadgeImp)(app, @selector(setApplicationIconBadgeNumber:), total);
++        }
++    }
++    if (origAddRequestImp) ((void (*)(id, SEL, id, id))origAddRequestImp)(self, cmd, request, handler);
++}
++
++static void LCInstallBadgeHooks(void) {
++    Method setBadge = class_getInstanceMethod([UIApplication class], @selector(setApplicationIconBadgeNumber:));
++    if (setBadge) origSetBadgeImp = method_setImplementation(setBadge, (IMP)LCSetBadgeHook);
++    Method addRequest = class_getInstanceMethod([UNUserNotificationCenter class], @selector(addRequest:withCompletionHandler:));
++    if (addRequest) origAddRequestImp = method_setImplementation(addRequest, (IMP)LCAddRequestHook);
++}
++
+ __attribute__((constructor))
+ static void UNHooksInit(void) {
+     if(!NSUserDefaults.lcGuestAppId) return;
++    LCInstallBadgeHooks();
+     if([NSUserDefaults.guestAppInfo[@"fixLocalNotification"] boolValue] || NSUserDefaults.isSideStore) {
+         [UNUserNotificationCenter.currentNotificationCenter setBundleIdentifier:[NSUserDefaults.lcMainBundle bundleIdentifier]];
+     }
+-- 
+2.34.1
+
