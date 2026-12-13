@@ -4,29 +4,38 @@
    
 
 <div align="center">
-  <h1><b>LiveContainer</b></h1>
-  <p><i>An app launcher that runs iOS apps without actually installing them! </i></p>
+  <h1><b>LiveContainerPlus</b></h1>
+  <p><i>LiveContainerPlus integra las últimas correcciones de LiveContainer Oficial con algunas mejoras Plus de SharkLatan.</i></p>
 </div>
 <h6 align="center">
 
 Crowdin Project: [![Crowdin](https://badges.crowdin.net/livecontainer/localized.svg)](https://crowdin.com/project/livecontainer) &nbsp;| &nbsp; Documentation:[livecontainer.github.io](https://livecontainer.github.io/docs/intro)
 
-# LiveContainer
+# LiveContainerPlus
+
+LiveContainerPlus integra las últimas correcciones de [LiveContainer Oficial](https://github.com/LiveContainer/LiveContainer) con algunas mejoras Plus creadas y mantenidas por SharkLatan. La rama principal es la versión refactorizada: se genera aplicando la capa Plus de este repositorio sobre upstream limpio y se compila en nightly.
 
 - LiveContainer is an app launcher (not emulator or hypervisor) that allows you to run iOS apps inside it.
 - Allows you to install unlimited apps (3 app/10 app id free developer account limit does not apply here) with only one app & app id. You can also have multiple versions of an app installed with multiple data containers.
 - (Below iOS 26) When JIT is available, codesign is entirely bypassed, no need to sign your apps before installing. Otherwise, your app will be signed with the same certificate used by LiveContainer.
 
-> [!CAUTION]
-> **Important Notice Regarding Third-Party Builds of LiveContainer**
->
-> We have recently noticed the appearance of certain closed-source third-party builds of LiveContainer. Please be aware that all your apps are installed within LiveContainer, which means these third-party builds **have full access to your data, including sensitive information such as keychain items and login credentials**. 
-> 
-> Furthermore, please note that we do not provide any support for issues of these third-party builds.
+## Capa Plus (añadidos de esta rama)
 
+- **Refactorizada como capa reproducible:** todo lo propio vive en `Plus/` (parches pequeños y reaplicables sobre upstream limpio). El workflow de sincronización aplica esa capa sobre las últimas correcciones oficiales y compila el resultado en nightly; si un parche deja de aplicar, la sincronización falla en vez de romper la rama.
+- **SideStorePlus integrado:** la build combinada LiveContainer+SideStore permite firmar e instalar sin PC, con la fuente Plus de SharkLatan ya incorporada.
+- **Runtime de tweaks sin jailbreak:** se inyecta solo la carpeta de tweaks seleccionada por cada app (con sus subcarpetas), con CydiaSubstrate compartido precargado por LiveContainer y redirección de bundles/recursos de jailbreak.
+- **Importador `.deb` y extractor desde apps:** los paquetes se extraen completos (dylibs, frameworks, bundles y filtros), se parchean y se firman; las dependencias se resuelven contra el repositorio del paquete.
+- **Actualizaciones desde este repositorio:** el feed Plus se publica desde sharklatan (`apps_ss_lc.json`) con el mismo bundle ID `com.kdt.livecontainer`, para actualizar conservando tus datos.
+- **Identidad Plus:** nombre `LiveContainer+`, versión `-Plus` y sección Plus en Ajustes.
+
+> [!NOTE]
+> **Fork comunitario**
+> LiveContainerPlus es un fork comunitario mantenido por SharkLatan. La base y la idea original son de LiveContainer upstream; esta rama añade la capa Plus descrita arriba. Usa únicamente builds publicadas desde este repositorio: el equipo upstream no da soporte a estos cambios.
 
 # Installation
 **LiveContainer comes with a standalone version and a version with built-in SideStore. [Please read the install guide here](https://livecontainer.github.io/docs/installation)**
+
+Las builds Plus (LiveContainer+SideStore) se actualizan desde la fuente Plus de este repositorio. En SideStorePlus ya viene incorporada; si la añades a mano, instala siempre desde **Browse** con la fuente `https://github.com/sharklatan/LiveContainerPlus/releases/download/1.0/apps_ss_lc.json`, no mediante "Install from URL" directo.
 
 If you encounter any issue please [read our FAQ here](https://livecontainer.github.io/docs/faq)
 
@@ -37,12 +46,12 @@ If you encounter any issue please [read our FAQ here](https://livecontainer.gith
 Stable
 </td>
 <td>
-<a href="https://stikstore.app/altdirect/?url=https://github.com/LiveContainer/LiveContainer/releases/download/1.0/apps.json&exclude=livecontainer" target="_blank">
+<a href="https://stikstore.app/altdirect/?url=https://github.com/sharklatan/LiveContainerPlus/releases/download/1.0/apps.json&exclude=livecontainer" target="_blank">
    <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"/>
 </a>
 </td>
 <td>
-<a href="https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer.ipa" target="_blank">
+<a href="https://github.com/sharklatan/LiveContainerPlus/releases/latest/download/LiveContainer.ipa" target="_blank">
    <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200"/>
 </a>
 </td>
@@ -52,12 +61,12 @@ Stable
 Nightly
 </td>
 <td>
-<a href="https://stikstore.app/altdirect/?url=https://github.com/LiveContainer/LiveContainer/releases/download/nightly/apps_nightly.json&exclude=livecontainer" target="_blank">
+<a href="https://stikstore.app/altdirect/?url=https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/apps_nightly.json&exclude=livecontainer" target="_blank">
    <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"/>
 </a>
 </td>
 <td>
-<a href="https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer.ipa" target="_blank">
+<a href="https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/LiveContainer.ipa" target="_blank">
    <img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200"/>
 </a>
 </td>
@@ -67,7 +76,7 @@ Nightly
 ### LiveContainer+SideStore
 |Stable|Nightly|
 |:-:|:-:|
-|<a href="https://github.com/LiveContainer/LiveContainer/releases/latest/download/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|<a href="https://github.com/LiveContainer/LiveContainer/releases/download/nightly/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|
+|<a href="https://github.com/sharklatan/LiveContainerPlus/releases/latest/download/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|<a href="https://github.com/sharklatan/LiveContainerPlus/releases/download/nightly/LiveContainer+SideStore.ipa" target="_blank"><img src="https://raw.githubusercontent.com/StikStore/altdirect/refs/heads/main/assets/png/Download_Blue.png" alt="Download .ipa" width="200" /></a>|
 
 
 ## Requirements
@@ -114,9 +123,9 @@ Some apps may experience issues with their file pickers or not be able to apply 
 Unfortunately, not all apps work in LiveContainer, so we have a [compatibility list](https://github.com/LiveContainer/LiveContainer/labels/compatibility) to tell if there is apps that have issues. If they aren't on this list, then it's likely going run. However, if it doesn't work, please make an [issue](https://github.com/LiveContainer/LiveContainer/issues/new/choose) about it.
 
 ## Building
-Download [OpenSSL xcframework](https://github.com/krzyzanowskim/OpenSSL/releases), decompress and put it in Depencencies.
-
 Open Xcode, edit `DEVELOPMENT_TEAM[config=Debug]` in `xcconfigs/Global.xcconfig` to your team id and compile.
+
+Esta rama no se mantiene fusionando upstream a mano: la sincronización toma upstream limpio y le aplica la capa Plus (`Plus/apply-plus.sh` y los parches de `Plus/patches/`), y de ahí sale el nightly. Ver `Plus/README.md`.
 
 ## Project structure
 ### Main executable
@@ -139,11 +148,8 @@ Open Xcode, edit `DEVELOPMENT_TEAM[config=Debug]` in `xcconfigs/Global.xcconfig`
 - A simple tweak injector, which loads CydiaSubstrate and loads tweaks.
 - Injected to every app you install in LiveContainer.
 
-### ZSign
-- The app signer shipped with LiveContainer.
-- Originally made by [zhlynn](https://github.com/zhlynn/zsign).
-- LiveContainer uses [Feather's](https://github.com/khcrysalis/Feather) version of ZSign modified by khcrysalis.
-- Changes are made to meet LiveContainer's needs.
+### codesign
+- Uses Apple's Security.framework to sign apps and tweaks on-device.
 
 ## How does it work?
 
@@ -200,6 +206,7 @@ Open Xcode, edit `DEVELOPMENT_TEAM[config=Debug]` in `xcconfigs/Global.xcconfig`
 [GNU Affero General Public License v3.0](https://github.com/LiveContainer/LiveContainer/blob/main/LICENSE)
 
 ## Credits
+- [LiveContainer](https://github.com/LiveContainer/LiveContainer) — proyecto original del que parte este fork
 - [xpn's blogpost: Restoring Dyld Memory Loading](https://blog.xpnsec.com/restoring-dyld-memory-loading)
 - [LinusHenze's CFastFind](https://github.com/pinauten/PatchfinderUtils/blob/master/Sources/CFastFind/CFastFind.c): [MIT license](https://github.com/pinauten/PatchfinderUtils/blob/master/LICENSE)
 - [litehook](https://github.com/opa334/litehook): [MIT license](https://github.com/opa334/litehook/blob/main/LICENSE)
@@ -211,3 +218,6 @@ Open Xcode, edit `DEVELOPMENT_TEAM[config=Debug]` in `xcconfigs/Global.xcconfig`
 - @slds1 for dynamic color feature
 - @Vishram1123 for iOS 26+ JIT Script Support
 - @StephenDev0 for AltStore source support
+- @SideStore for P12 pasring code
+- @claration for original Security.framework signer implementation
+- [SharkLatan](https://sharklatan.com) — capa Plus de esta rama (SideStorePlus integrado, runtime de tweaks, fuente Plus y mantenimiento): [𝕏](https://x.com/sharklatan) · [YouTube](https://www.youtube.com/@SharkLatan)
