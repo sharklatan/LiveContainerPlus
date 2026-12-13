@@ -263,30 +263,38 @@ static void TweakLoaderConstructor() {
         [errors addObject:@(substrateError)];
     }
 
-    // Load global tweaks
-    NSLog(@"Loading tweaks from the global folder");
+    // Load global tweaks only when this app has no selected folder.
+    // With a selected folder, injection is exactly: the preloaded
+    // substrate, this loader, and the selected folder (recursively,
+    // including its subfolders) -- never the global root contents.
+    if (tweakFolderName.length == 0) {
+        NSLog(@"Loading tweaks from the global folder");
 
-    for (NSURL *fileURL in globalTweaks) {
-        NSString *name = fileURL.lastPathComponent;
-        if ([name isEqualToString:@"TweakLoader.dylib"]) {
-            // skip loading myself
-            continue;
-        }
-        if ([name hasSuffix:@".disabled"]) {
-            NSLog(@"Skipping disabled global tweak %@", name);
-            continue;
-        }
-        NSNumber *isDir = nil;
-        [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
-        if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
-            // Profile/package folders under the global root belong to the
-            // apps that select them; load them from the selected tweak
-            // folder below, never globally into every guest app.
-            continue;
-        }
-        NSString *error = loadTweakAtURL(fileURL);
-        if (error) {
-            [errors addObject:error];
+        for (NSURL *fileURL in globalTweaks) {
+            NSString *name = fileURL.lastPathComponent;
+            if ([name isEqualToString:@"TweakLoader.dylib"]) {
+                // skip loading myself
+                continue;
+            }
+            if ([name isEqualToString:@"CydiaSubstrate.framework"]) {
+                // already preloaded above from the LiveContainer bundle
+                continue;
+            }
+            if ([name hasSuffix:@".disabled"]) {
+                NSLog(@"Skipping disabled global tweak %@", name);
+                continue;
+            }
+            NSNumber *isDir = nil;
+            [fileURL getResourceValue:&isDir forKey:NSURLIsDirectoryKey error:nil];
+            if (isDir.boolValue && ![name hasSuffix:@".framework"]) {
+                // Profile/package folders under the global root belong to
+                // the apps that select them, never to every guest app.
+                continue;
+            }
+            NSString *error = loadTweakAtURL(fileURL);
+            if (error) {
+                [errors addObject:error];
+            }
         }
     }
 
