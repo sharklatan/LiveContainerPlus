@@ -28,7 +28,7 @@ jobs:
           repository: LiveContainer/LiveContainer
           ref: main
           fetch-depth: 0
-          path: target
+          path: upstream-src
       - name: Apply Plus layer and push generated branch
         id: apply
         env:
@@ -36,26 +36,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          cp -r plus-main/Plus target/Plus
-          bash target/Plus/apply-plus.sh "$PWD/target"
-          cd target
+          cd plus-main
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git commit -m "Sync upstream $(git rev-parse --short HEAD) + Plus layer"
-          GEN_TREE=$(git rev-parse 'HEAD^{tree}')
-          AGENT_SHA=$(git -C ../plus-main rev-parse HEAD)
-          AGENT_TREE=$(git -C ../plus-main rev-parse 'HEAD^{tree}')
+          # Start from current Plus tip so the push is always a fast-forward
+          # (branch rules forbid force-push).
+          UPSTREAM_SHA=$(git -C ../upstream-src rev-parse HEAD)
+          UPSTREAM_SHORT=${UPSTREAM_SHA:0:7}
+          CURRENT_TREE=$(git rev-parse 'HEAD^{tree}')
+          # Replace tracked files with clean upstream, then apply the Plus layer
+          git -C ../upstream-src archive HEAD | tar -x -C "$PWD" --exclude='.git' --exclude='Plus' --exclude='Plus/*'
+          bash Plus/apply-plus.sh "$PWD"
+          GEN_TREE=$(git add -A >/dev/null && git write-tree)
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [ "$GEN_TREE" = "$AGENT_TREE" ]; then
+          if [ "$GEN_TREE" = "$CURRENT_TREE" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
-            echo "Sin cambios frente a la rama Plus actual."
+            echo "Sin cambios frente a la rama Plus actual (upstream $UPSTREAM_SHORT)."
             exit 0
           fi
-          git remote add plus-repo "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force-with-lease="refs/heads/${TARGET_BRANCH}:${AGENT_SHA}" plus-repo "HEAD:refs/heads/${TARGET_BRANCH}"
+          git commit -m "Sync upstream $UPSTREAM_SHORT + Plus layer"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
           echo 'changed=true' >> "$GITHUB_OUTPUT"
-          echo "Rama Plus generada desde upstream + capa Plus: $(git rev-parse HEAD)"
+          echo "Rama Plus generada desde upstream $UPSTREAM_SHORT + capa Plus: $(git rev-parse HEAD)"
 
   build:
     name: Build Plus with SideStorePlus
