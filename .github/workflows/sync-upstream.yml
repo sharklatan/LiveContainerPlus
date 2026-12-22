@@ -52,6 +52,11 @@ jobs:
           git reset --mixed "$PLUS_TIP"
           git checkout-index -f -a
           git add -A
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo "Sin cambios tras aplicar la capa Plus (upstream $UPSTREAM_SHORT)."
+            exit 0
+          fi
           git commit -m "Sync upstream $UPSTREAM_SHORT + Plus layer"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
