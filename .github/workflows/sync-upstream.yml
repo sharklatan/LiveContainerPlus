@@ -22,40 +22,36 @@ jobs:
           fetch-depth: 0
           ref: agent/upstream-and-own-feed
           path: plus-main
-      - name: Checkout upstream (clean)
-        uses: actions/checkout@v6
-        with:
-          repository: LiveContainer/LiveContainer
-          ref: main
-          fetch-depth: 0
-          path: upstream-src
-      - name: Apply Plus layer and push generated branch
+      - name: Apply Plus layer on clean upstream and push (fast-forward)
         id: apply
         env:
           TARGET_BRANCH: agent/upstream-and-own-feed
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           cd plus-main
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Start from current Plus tip so the push is always a fast-forward
-          # (branch rules forbid force-push).
-          UPSTREAM_SHA=$(git -C ../upstream-src rev-parse HEAD)
-          UPSTREAM_SHORT=${UPSTREAM_SHA:0:7}
-          CURRENT_TREE=$(git rev-parse 'HEAD^{tree}')
-          # Replace tracked files with clean upstream, then apply the Plus layer.
-          # Overwrite the working tree with clean upstream files and apply
-          # the Plus layer directly (no --3way index requirement).
-          git -C ../upstream-src archive HEAD | tar -x -C "$PWD" --exclude='.git' --exclude='Plus' --exclude='Plus/*'
+          cp -r Plus "$RUNNER_TEMP/plus-layer"
+          git remote add upstream https://github.com/LiveContainer/LiveContainer.git
+          git fetch --no-tags upstream main
+          git checkout -f --detach upstream/main
+          git clean -fdx
+          cp -r "$RUNNER_TEMP/plus-layer" Plus
           bash Plus/apply-plus.sh "$PWD"
+          UPSTREAM_SHORT=$(git rev-parse --short upstream/main)
           GEN_TREE=$(git add -A >/dev/null && git write-tree)
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # Commit on top of the current Plus tip so the push is always a
+          # fast-forward (branch rules forbid force-push).
+          PLUS_TIP=$(git rev-parse "origin/$TARGET_BRANCH")
+          CURRENT_TREE=$(git rev-parse "$PLUS_TIP^{tree}")
           if [ "$GEN_TREE" = "$CURRENT_TREE" ]; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             echo "Sin cambios frente a la rama Plus actual (upstream $UPSTREAM_SHORT)."
             exit 0
           fi
+          git reset --mixed "$PLUS_TIP"
+          git checkout-index -f -a
+          git add -A
           git commit -m "Sync upstream $UPSTREAM_SHORT + Plus layer"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
