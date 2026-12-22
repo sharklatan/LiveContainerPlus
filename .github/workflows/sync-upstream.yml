@@ -45,10 +45,8 @@ jobs:
           UPSTREAM_SHORT=${UPSTREAM_SHA:0:7}
           CURRENT_TREE=$(git rev-parse 'HEAD^{tree}')
           # Replace tracked files with clean upstream, then apply the Plus layer.
-          # Point the index at clean upstream so git apply --3way has the
-          # base blobs, then overwrite the working tree with upstream files
-          # and apply the Plus layer.
-          git read-tree "$UPSTREAM_SHA"
+          # Overwrite the working tree with clean upstream files and apply
+          # the Plus layer directly (no --3way index requirement).
           git -C ../upstream-src archive HEAD | tar -x -C "$PWD" --exclude='.git' --exclude='Plus' --exclude='Plus/*'
           bash Plus/apply-plus.sh "$PWD"
           GEN_TREE=$(git add -A >/dev/null && git write-tree)
