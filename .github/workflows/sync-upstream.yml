@@ -26,10 +26,6 @@ jobs:
         id: apply
         env:
           TARGET_BRANCH: agent/upstream-and-own-feed
-          # Plus layer is validated against this upstream commit. Newer upstream
-          # commits (from 527ea7ec64) rewrite AppList/LCAppBanner/TweakLoader and
-          # break the patch stack; pin until the Plus layer is explicitly rebased.
-          PLUS_BASE_SHA: 8db91242de
         run: |
           set -euo pipefail
           cd plus-main
@@ -38,7 +34,7 @@ jobs:
           cp -r Plus "$RUNNER_TEMP/plus-layer"
           git remote add upstream https://github.com/LiveContainer/LiveContainer.git
           git fetch --no-tags upstream main
-          git checkout -f --detach "$PLUS_BASE_SHA"
+          git checkout -f --detach 8db91242de
           git clean -fdx
           cp -r "$RUNNER_TEMP/plus-layer" Plus
           bash Plus/apply-plus.sh "$PWD"
@@ -70,9 +66,7 @@ jobs:
   build:
     name: Build Plus with SideStorePlus
     needs: sync
-    # Always compile after a successful sync so the latest SideStorePlus nightly
-    # (downloaded by .github/build_github.sh) is embedded in LiveContainer+SideStore.
-    if: needs.sync.result == 'success'
+    if: needs.sync.outputs.changed == 'true'
     uses: ./.github/workflows/build.yml
     with:
       release__nightly: true
