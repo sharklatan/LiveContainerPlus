@@ -37,7 +37,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           cp -r Plus "$RUNNER_TEMP/plus-layer"
           git remote add upstream https://github.com/LiveContainer/LiveContainer.git
-          git fetch --no-tags upstream main "$PLUS_BASE_SHA"
+          git fetch --no-tags upstream main
           git checkout -f --detach "$PLUS_BASE_SHA"
           git clean -fdx
           cp -r "$RUNNER_TEMP/plus-layer" Plus
